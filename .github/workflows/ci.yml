@@ -27,5 +27,4 @@ jobs:
       run: chmod +x gradlew
 
     - name: Run tests and Build with Gradle
-      run: |
-        ./gradlew testGithubReleaseUnitTest
+      run: ./gradlew :app:testGithubReleaseUnitTest :app:assembleFdroidRelease
