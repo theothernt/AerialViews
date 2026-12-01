@@ -105,7 +105,8 @@ class MainFragment :
     private fun openSystemScreensaverSettings() {
         // Show warning but try to invoke screensaver settings anyway
         // just in case device detection is wrong in future, etc
-        if (!DeviceHelper.canAccessScreensaverSettings()) {
+        val settingsRemoved = !DeviceHelper.canAccessScreensaverSettings(requireContext())
+        if (settingsRemoved) {
             lifecycleScope.launch {
                 ToastHelper.show(
                     requireContext(),
@@ -134,11 +135,14 @@ class MainFragment :
             }
         }
 
-        lifecycleScope.launch {
-            ToastHelper.show(
-                requireContext(),
-                R.string.settings_system_options_error,
-            )
+        // The "removed" message above already explains why nothing opened
+        if (!settingsRemoved) {
+            lifecycleScope.launch {
+                ToastHelper.show(
+                    requireContext(),
+                    R.string.settings_system_options_error,
+                )
+            }
         }
     }
 

@@ -71,10 +71,10 @@ object DeviceHelper {
         }
     }
 
-    fun canAccessScreensaverSettings(): Boolean =
+    fun canAccessScreensaverSettings(context: Context): Boolean =
         !(
             isFireTV() ||
-                isGoogleTV()
+                isGoogleTV(context)
         )
 
     // https://stackoverflow.com/a/55355049/247257
@@ -119,7 +119,28 @@ object DeviceHelper {
 
     fun isNvidiaShield(): Boolean = deviceName().contains("NVIDIA", true)
 
-    fun isGoogleTV(): Boolean = deviceName().contains("Google Chromecast", true)
+    // Google TV devices from other makers (Sony, TCL, Philips, Vestel...) don't have
+    // "Google Chromecast" in their name, but they all use the Google TV home screen app
+    fun isGoogleTV(context: Context): Boolean =
+        deviceName().contains("Google Chromecast", true) ||
+            isPackageInstalled(context, GOOGLE_TV_LAUNCHER)
+
+    private fun isPackageInstalled(
+        context: Context,
+        packageName: String,
+    ): Boolean =
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                context.packageManager.getPackageInfo(packageName, 0)
+            }
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+
+    private const val GOOGLE_TV_LAUNCHER = "com.google.android.apps.tv.launcherx"
 
     fun hasHevcSupport(): Boolean = !isEmulator()
 

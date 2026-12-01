@@ -73,6 +73,7 @@ Since 2023, nearly all devices that ship with Google TV, running Android TV 12 o
 * __Recent MECOOL devices__
 * __Recent TCL, Philips, and Sony TVs__
 * __onn. Google TV devices (excluding the 2021 model)__
+* __Vestel Google TVs (including some running Android TV 11)__
 * __Fire TV (won't work with Fire OS 8.1 and above)__
 
 But it can be done manually. Here is an overview of the steps...
