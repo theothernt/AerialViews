@@ -124,15 +124,18 @@ class MainFragment :
         // intents += Intent(SETTINGS)
 
         var launched = false
-        intents.forEach { intent ->
-            if (intentAvailable(intent)) {
-                try {
-                    Timber.i("Trying... $intent")
-                    startActivity(intent)
-                    launched = true
-                } catch (ex: Exception) {
-                    Timber.e(ex)
-                }
+        for (intent in intents) {
+            if (!intentAvailable(intent)) {
+                continue
+            }
+            try {
+                Timber.i("Trying... $intent")
+                startActivity(intent)
+                launched = true
+                // Stop at the first one that opens so two settings screens don't stack
+                break
+            } catch (ex: Exception) {
+                Timber.e(ex)
             }
         }
 
