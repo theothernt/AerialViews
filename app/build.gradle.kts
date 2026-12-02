@@ -62,6 +62,11 @@ android {
         abortOnError = false
     }
 
+    dependenciesInfo {
+        // Disables dependency metadata when building APKs (required by F-Droid / reproducible builds)
+        includeInApk = false
+    }
+
     bundle {
         // Trying this fix for reported crashes
         // https://stackoverflow.com/questions/50471888/android-app-bundle-introduces-resource-not-found-crash-in-android-app
@@ -121,47 +126,62 @@ android {
     signingConfigs {
         create("release") {
             val releaseProps = loadProperties("signing/release.properties")
-            storeFile = releaseProps["storeFile"]?.let { file(it) }
+            storeFile = (releaseProps["storeFile"] as String?)?.takeIf { it.isNotBlank() }?.let { file(it) }
             storePassword = releaseProps["storePassword"] as String?
             keyAlias = releaseProps["keyAlias"] as String?
             keyPassword = releaseProps["keyPassword"] as String?
         }
         create("legacy") {
             val releaseProps = loadProperties("signing/legacy.properties")
-            storeFile = releaseProps["storeFile"]?.let { file(it) }
+            storeFile = (releaseProps["storeFile"] as String?)?.takeIf { it.isNotBlank() }?.let { file(it) }
             storePassword = releaseProps["storePassword"] as String?
             keyAlias = releaseProps["keyAlias"] as String?
             keyPassword = releaseProps["keyPassword"] as String?
         }
     }
 
+    val hasReleaseSigning = hasValidSigningProps("signing/release.properties")
+    val hasLegacySigning = hasValidSigningProps("signing/legacy.properties")
+
     flavorDimensions += "version"
     productFlavors {
         create("github") {
-            signingConfig = signingConfigs.getByName("legacy")
+            if (hasLegacySigning) {
+                signingConfig = signingConfigs.getByName("legacy")
+            }
             dimension = "version"
         }
         create("beta") {
-            signingConfig = signingConfigs.getByName("legacy")
+            if (hasLegacySigning) {
+                signingConfig = signingConfigs.getByName("legacy")
+            }
             dimension = "version"
             isDefault = true
             versionNameSuffix = betaVersion
         }
         create("googleplay") {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             dimension = "version"
         }
         create("googleplaybeta") {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             dimension = "version"
             versionNameSuffix = betaVersion
         }
         create("amazon") {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             dimension = "version"
         }
         create("fdroid") {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasLegacySigning) {
+                signingConfig = signingConfigs.getByName("legacy")
+            }
             dimension = "version"
 
             // The F-Droid flavor leaves the Firebase libraries out (see firebaseFlavors below), so
@@ -267,3 +287,9 @@ fun loadProperties(fileName: String): Properties {
         }
     }
 }
+
+fun hasValidSigningProps(fileName: String): Boolean =
+    loadProperties(fileName)
+        .getProperty("storeFile")
+        ?.trim()
+        ?.isNotEmpty() == true
