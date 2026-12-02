@@ -33,6 +33,12 @@ data class GeneralConfig(
     val wifiOnly: Boolean? = null,
     val messageApiEnabled: Boolean? = null,
     val messageApiPort: String? = null,
+    /** Seconds each photo or video is shown, so a run does not wait the default 30s per item. */
+    val slideshowSpeed: String? = null,
+    /** `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings. */
+    val photoScalePortrait: String? = null,
+    /** `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings. */
+    val photoScaleLandscape: String? = null,
 )
 
 /** Provider blocks. Any provider that is missing is disabled before the config is applied. */

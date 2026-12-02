@@ -7,6 +7,7 @@ import com.neilturner.aerialviews.models.enums.ImmichImageType
 import com.neilturner.aerialviews.models.enums.ImmichVideoType
 import com.neilturner.aerialviews.models.enums.NCMemoriesImageType
 import com.neilturner.aerialviews.models.enums.NCMemoriesVideoType
+import com.neilturner.aerialviews.models.enums.PhotoScale
 import com.neilturner.aerialviews.models.enums.SchemeType
 import com.neilturner.aerialviews.models.enums.VideoQuality
 import com.neilturner.aerialviews.models.prefs.AmazonVideoPrefs
@@ -97,6 +98,13 @@ object TestConfigApplier {
         general.wifiOnly?.let { GeneralPrefs.wifiOnly = it }
         general.messageApiEnabled?.let { GeneralPrefs.messageApiEnabled = it }
         general.messageApiPort?.let { GeneralPrefs.messageApiPort = it }
+        general.slideshowSpeed?.let { GeneralPrefs.slideshowSpeed = it }
+        general.photoScalePortrait?.let { value ->
+            enumOrNull<PhotoScale>(value)?.let { GeneralPrefs.photoScalePortrait = it }
+        }
+        general.photoScaleLandscape?.let { value ->
+            enumOrNull<PhotoScale>(value)?.let { GeneralPrefs.photoScaleLandscape = it }
+        }
     }
 
     /**
