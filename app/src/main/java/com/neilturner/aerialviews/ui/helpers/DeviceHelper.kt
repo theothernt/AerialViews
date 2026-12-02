@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.util.TypedValue
 import com.neilturner.aerialviews.services.Display
+import com.neilturner.aerialviews.utils.getPackageInfoCompat
 import java.util.Locale
 import kotlin.math.min
 
@@ -130,11 +131,7 @@ object DeviceHelper {
         packageName: String,
     ): Boolean =
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
-            } else {
-                context.packageManager.getPackageInfo(packageName, 0)
-            }
+            context.packageManager.getPackageInfoCompat(packageName)
             true
         } catch (_: PackageManager.NameNotFoundException) {
             false

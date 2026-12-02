@@ -123,20 +123,22 @@ class MainFragment :
         intents += Intent(SCREENSAVER_SETTINGS)
         // intents += Intent(SETTINGS)
 
+        var launched = false
         intents.forEach { intent ->
             if (intentAvailable(intent)) {
                 try {
                     Timber.i("Trying... $intent")
                     startActivity(intent)
-                    // return
+                    launched = true
                 } catch (ex: Exception) {
                     Timber.e(ex)
                 }
             }
         }
 
-        // The "removed" message above already explains why nothing opened
-        if (!settingsRemoved) {
+        // The "removed" message above already explains why nothing opened,
+        // and if an intent did open there's nothing to report
+        if (!launched && !settingsRemoved) {
             lifecycleScope.launch {
                 ToastHelper.show(
                     requireContext(),
