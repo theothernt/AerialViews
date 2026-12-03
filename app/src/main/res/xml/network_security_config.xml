@@ -4,7 +4,11 @@
         Cleartext stays permitted app-wide: LAN providers (WebDAV, Immich, Nextcloud Memories,
         custom feeds) are configured by the user and may well be plain HTTP.
     -->
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
 
     <!--
         Apple's aerial CDN (sylvan.apple.com) serves a certificate chain anchored at Apple Root CA,
@@ -20,4 +24,15 @@
             <certificates src="@raw/apple_root_ca" />
         </trust-anchors>
     </domain-config>
+
+    <!--
+        Declaring a config replaces the platform default, which trusts user-installed CAs
+        in debuggable builds. Keep that working for HTTPS debugging with a proxy.
+    -->
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
 </network-security-config>

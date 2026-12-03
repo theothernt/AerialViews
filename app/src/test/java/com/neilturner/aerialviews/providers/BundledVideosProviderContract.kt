@@ -52,6 +52,7 @@ abstract class BundledVideosProviderContract(
             val raw = firstArg<String>()
             mockk<Uri>(relaxed = true) {
                 every { lastPathSegment } returns raw.substringAfterLast('/')
+                every { scheme } returns raw.substringBefore("://")
             }
         }
         every { context.resources } returns resources
@@ -119,6 +120,15 @@ abstract class BundledVideosProviderContract(
             val night = success.media[1]
             assertEquals(TimeOfDay.NIGHT, night.metadata.timeOfDay)
             assertEquals(SceneType.CITY, night.metadata.scene)
+        }
+
+    @Test
+    fun `fetch keeps the bundled https urls`() =
+        runTest {
+            // Apple's CDN now redirects http to https, which Media3 rejects as a
+            // cross-protocol redirect, so the providers must never downgrade the scheme.
+            val success = assertInstanceOf(ProviderFetchResult.Success::class.java, provider().fetch())
+            success.media.forEach { assertEquals("https", it.uri.scheme) }
         }
 
     @Test
