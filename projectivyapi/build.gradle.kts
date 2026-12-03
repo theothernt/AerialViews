@@ -19,11 +19,6 @@ android {
     }
 
     buildTypes {
-        release {
-            optimization {
-                enable = false
-            }
-        }
         create("nonMinifiedRelease") {
         }
         create("benchmarkRelease") {
