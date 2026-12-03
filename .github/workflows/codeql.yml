@@ -42,9 +42,9 @@ jobs:
         - language: actions
           build-mode: none
         - language: java-kotlin
-          # The project compiles for Java 21, so autobuild (which inherits the
+          # The project compiles for Java 25, so autobuild (which inherits the
           # runner's default JDK 17) cannot build it. Build a single debug
-          # variant manually on JDK 21 instead.
+          # variant manually on JDK 25 instead.
           build-mode: manual
           gradle-task: ":app:assembleGithubDebug"
         - language: python
@@ -62,12 +62,12 @@ jobs:
       uses: actions/checkout@v7
 
     # Install the JDK the project targets before CodeQL initialises, so the Java
-    # extractor, the Gradle daemon and the Kotlin compiler all use Java 21.
-    - name: Set up JDK 21
+    # extractor, the Gradle daemon and the Kotlin compiler all use Java 25.
+    - name: Set up JDK 25
       if: matrix.language == 'java-kotlin'
       uses: actions/setup-java@v6
       with:
-        java-version: '21'
+        java-version: '25'
         distribution: 'temurin'
         cache: gradle
 
