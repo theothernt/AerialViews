@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+        Cleartext stays permitted app-wide: LAN providers (WebDAV, Immich, Nextcloud Memories,
+        custom feeds) are configured by the user and may well be plain HTTP.
+    -->
+    <base-config cleartextTrafficPermitted="true" />
+
+    <!--
+        Apple's aerial CDN (sylvan.apple.com) serves a certificate chain anchored at Apple Root CA,
+        which is not in the Android system trust store, so https used to fail validation and the
+        Apple provider downgraded to http. Apple now answers those http requests with a 302 to the
+        same https URL, and Media3 refuses cross-scheme redirects, so the videos stopped playing.
+        Trusting Apple Root CA for this domain only lets the https URLs validate directly.
+    -->
+    <domain-config>
+        <domain includeSubdomains="true">sylvan.apple.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/apple_root_ca" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

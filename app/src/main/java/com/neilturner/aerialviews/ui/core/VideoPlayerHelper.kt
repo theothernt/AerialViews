@@ -9,6 +9,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -208,7 +209,7 @@ object VideoPlayerHelper {
     ): MediaSource {
         val silence =
             ProgressiveMediaSource
-                .Factory(DefaultDataSource.Factory(context))
+                .Factory(defaultDataSourceFactory(context))
                 .createMediaSource(
                     MediaItem.fromUri(
                         Uri
@@ -270,12 +271,22 @@ object VideoPlayerHelper {
         }
 
         else -> {
-            val dataSourceFactory = DefaultDataSource.Factory(context)
+            val dataSourceFactory = defaultDataSourceFactory(context)
             ProgressiveMediaSource
                 .Factory(dataSourceFactory)
                 .createMediaSource(mediaItem)
         }
     }
+
+    // Media3 refuses a redirect that changes protocol by default, so an http URL that a CDN answers
+    // with a redirect to https fails as a "Source error" carrying the redirect's status code.
+    // Allowing the cross-protocol hop lets those play instead of failing.
+    @OptIn(UnstableApi::class)
+    private fun defaultDataSourceFactory(context: Context): DefaultDataSource.Factory =
+        DefaultDataSource.Factory(
+            context,
+            DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true),
+        )
 
     fun calculatePlaybackParameters(
         player: ExoPlayer,
