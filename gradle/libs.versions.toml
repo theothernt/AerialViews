@@ -1,9 +1,9 @@
 [versions]
-agp = "9.5.2"
+agp = "9.5.3"
 kotlin = "2.4.21"
 kotlin-serialization = "1.13.0"
 google-services = "4.6.0"
-ksp = "2.3.13"
+ksp = "2.3.14"
 coroutines = "1.11.0"
 core-ktx = "1.19.1"
 activity-ktx = "1.13.0"
@@ -20,7 +20,7 @@ firebase-bom = "35.2.0"
 firebase-crashlytics-plugin = "3.0.8"
 firebase-perf-plugin = "2.0.2"
 
-ktor = "3.6.1"
+ktor = "3.6.2"
 spotless = "8.12.0"
 leakcanary = "3.0-alpha-8"
 
@@ -28,7 +28,7 @@ leanback = "1.2.0"
 leanback-preference = "1.2.0"
 preference-ktx = "1.2.1"
 
-compose-bom = "2026.11.01"
+compose-bom = "2026.12.00"
 lifecycle = "2.11.1"
 
 okhttp = "5.5.1"
