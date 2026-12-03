@@ -63,6 +63,9 @@ Top level keys:
 | `wifiOnly` | `GeneralPrefs.wifiOnly` | `false` allows the emulator/host network |
 | `messageApiEnabled` | `GeneralPrefs.messageApiEnabled` | Optional, exposes the Ktor message API on port 8081 |
 | `messageApiPort` | `GeneralPrefs.messageApiPort` | Optional, defaults to `8081` |
+| `slideshowSpeed` | `GeneralPrefs.slideshowSpeed` | Seconds per item, so a run does not wait the default 30s between photos |
+| `photoScalePortrait` | `GeneralPrefs.photoScalePortrait` | `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings |
+| `photoScaleLandscape` | `GeneralPrefs.photoScaleLandscape` | `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings |
 
 `MainActivity` deliberately only auto-starts the screensaver when a button is mapped to
 `EXIT_TO_SETTINGS`, so a user can always get back to settings. When `startScreensaverOnLaunch`

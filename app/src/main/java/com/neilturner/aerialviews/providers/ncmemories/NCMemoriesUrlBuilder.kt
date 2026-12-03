@@ -10,11 +10,10 @@ import com.neilturner.aerialviews.models.prefs.NCMemoriesUrlPrefs
 class NCMemoriesUrlBuilder(
     private val server: String,
     private val prefs: NCMemoriesUrlPrefs,
+    private val screenWidth: Int = Resources.getSystem().displayMetrics.widthPixels,
+    private val screenHeight: Int = Resources.getSystem().displayMetrics.heightPixels,
     private val uriFactory: (String) -> Uri = { it.toUri() },
 ) {
-    private val screenWidth = Resources.getSystem().displayMetrics.widthPixels
-    private val screenHeight = Resources.getSystem().displayMetrics.heightPixels
-
     fun getImageUri(
         fileId: Int,
         isVideo: Boolean,
@@ -34,7 +33,11 @@ class NCMemoriesUrlBuilder(
                 if (prefs.imageType == NCMemoriesImageType.ORIGINAL) {
                     "$server/apps/memories/api/image/decodable/$fileId?etag=$etag"
                 } else {
-                    "$server/apps/memories/api/image/preview/$fileId?x=$screenWidth&y=$screenHeight"
+                    // `a=1` preserves the aspect ratio: the endpoint passes `!$a` as the preview
+                    // crop flag, so leaving it out crops the photo to exactly x*y on the server and
+                    // the top and bottom of portrait photos never reach the app. The app applies
+                    // the user's fit/crop preference instead.
+                    "$server/apps/memories/api/image/preview/$fileId?x=$screenWidth&y=$screenHeight&a=1"
                 }
             }
         return uriFactory(url)
