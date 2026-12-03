@@ -1647,9 +1647,9 @@ class ScreenController(
 
     companion object {
         const val LOADING_FADE_OUT: Long = 300 // Fade out loading text
-        const val LOADING_DELAY: Long = 400 // Delay before fading out loading view
+        const val LOADING_DELAY: Long = 300 // Delay before fading out loading view
         const val ERROR_DELAY: Long = 1000 // Delay before loading next item, after error
-        const val CACHE_RESUME_DELAY: Long = 1000 // Delay before starting playback when restoring from cache
+        const val CACHE_RESUME_DELAY: Long = 300 // Delay before starting playback when restoring from cache
 
         private val MESSAGE_OVERLAYS =
             setOf(OverlayType.MESSAGE1, OverlayType.MESSAGE2, OverlayType.MESSAGE3, OverlayType.MESSAGE4)
