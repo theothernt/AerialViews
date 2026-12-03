@@ -1,6 +1,6 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlin-serialization = "1.13.0"
 google-services = "4.6.0"
 ksp = "2.3.14"
