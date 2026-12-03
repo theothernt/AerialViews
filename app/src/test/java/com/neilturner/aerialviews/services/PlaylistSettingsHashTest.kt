@@ -53,8 +53,9 @@ internal class PlaylistSettingsHashTest {
 
     @Test
     fun `cache format version is part of the key`() {
-        // Old caches stored a filtered, period-dependent list. Bumping the version invalidates
-        // them once when this code ships, without touching the database schema.
-        assertEquals(2, PlaylistSettingsHash.CACHE_FORMAT_VERSION)
+        // Version 2 caches stored Apple URLs with an http:// scheme, which Apple now answers
+        // with a cross-protocol redirect that Media3 refuses. Bumping the version invalidates
+        // those playlists once when this code ships, without touching the database schema.
+        assertEquals(3, PlaylistSettingsHash.CACHE_FORMAT_VERSION)
     }
 }
