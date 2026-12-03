@@ -84,7 +84,7 @@ private fun formatCountdown(
     val separator = resources.getString(R.string.countdown_unit_separator)
     val countdown =
         CountdownFormatter.parts(totalSeconds).joinToString(separator) { part ->
-            resources.getQuantityString(part.unit.pluralsRes, part.value.toInt(), part.value)
+            resources.getString(part.unit.stringRes, part.value)
         }
 
     return listOfNotNull(

@@ -301,18 +301,6 @@
   <string name="countdown_error">错误</string>
   <string name="countdown_invalid_time_format">无效的时间格式</string>
   <string name="countdown_time_is_up">时间到！</string>
-  <plurals name="countdown_unit_days">
-    <item quantity="other">%1$dd</item>
-  </plurals>
-  <plurals name="countdown_unit_hours">
-    <item quantity="other">%1$dh</item>
-  </plurals>
-  <plurals name="countdown_unit_minutes">
-    <item quantity="other">%1$d米</item>
-  </plurals>
-  <plurals name="countdown_unit_seconds">
-    <item quantity="other">%1$ds</item>
-  </plurals>
   <string name="custom_media_enabled">使用自定义源</string>
   <string name="custom_media_feeds_notice">为 Jetson Creative 扩展包、自定义源（entries.json）和 RTSP 流添加 URL</string>
   <string name="custom_media_urls_invalid">一个或多个 URL 无效</string>

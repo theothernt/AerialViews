@@ -1,15 +1,15 @@
 package com.neilturner.aerialviews.ui.overlays.utils
 
-import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
 import com.neilturner.aerialviews.R
 
 enum class CountdownUnit(
-    @PluralsRes val pluralsRes: Int,
+    @StringRes val stringRes: Int,
 ) {
-    DAYS(R.plurals.countdown_unit_days),
-    HOURS(R.plurals.countdown_unit_hours),
-    MINUTES(R.plurals.countdown_unit_minutes),
-    SECONDS(R.plurals.countdown_unit_seconds),
+    DAYS(R.string.countdown_unit_days),
+    HOURS(R.string.countdown_unit_hours),
+    MINUTES(R.string.countdown_unit_minutes),
+    SECONDS(R.string.countdown_unit_seconds),
 }
 
 data class CountdownPart(

@@ -301,30 +301,6 @@
   <string name="countdown_error">Помилка</string>
   <string name="countdown_invalid_time_format">Недійсний формат часу</string>
   <string name="countdown_time_is_up">Час скінчився!</string>
-  <plurals name="countdown_unit_days">
-    <item quantity="one">д</item>
-    <item quantity="few">д</item>
-    <item quantity="many">д</item>
-    <item quantity="other">д</item>
-  </plurals>
-  <plurals name="countdown_unit_hours">
-    <item quantity="one">г</item>
-    <item quantity="few">г</item>
-    <item quantity="many">г</item>
-    <item quantity="other">г</item>
-  </plurals>
-  <plurals name="countdown_unit_minutes">
-    <item quantity="one">х</item>
-    <item quantity="few">х</item>
-    <item quantity="many">х</item>
-    <item quantity="other">х</item>
-  </plurals>
-  <plurals name="countdown_unit_seconds">
-    <item quantity="one">с</item>
-    <item quantity="few">с</item>
-    <item quantity="many">с</item>
-    <item quantity="other">с</item>
-  </plurals>
   <string name="custom_media_enabled">Використовуйте власні канали</string>
   <string name="custom_media_feeds_notice">Додавайте URL-адреси для пакетів розширення Jetson Creative, користувацьких каналів (entries.json) і потоків RTSP</string>
   <string name="custom_media_urls_invalid">Одна або декілька URL-адрес недійсні</string>
