@@ -25,6 +25,17 @@
 -dontwarn com.google.firebase.perf.network.FirebasePerfOkHttpClient
 -dontwarn com.google.firebase.perf.network.FirebasePerfUrlConnection
 
+# Saved instance state
+# FragmentManager writes the class names of its state objects into the saved instance state
+# Parcel. That Parcel outlives the APK: when the app is updated while its task is still in
+# recents, the system restores the old state into the new build. R8 gives these classes a
+# different name in every build, so the stored name no longer resolves and the app dies on
+# launch with BadParcelableException: ClassNotFoundException when unmarshalling: <name>
+# (reported as "xr1", the name FragmentManagerState had in an earlier release).
+-keepnames class androidx.fragment.app.FragmentManagerState
+-keepnames class androidx.fragment.app.FragmentState
+-keepnames class androidx.fragment.app.BackStackRecordState
+
 # Kotlin Serialization
 # kotlinx-serialization-core bundles its own rules for @Serializable classes
 # (Companion, INSTANCE and serializer() lookups) in

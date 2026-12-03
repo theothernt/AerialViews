@@ -13,6 +13,7 @@ import com.neilturner.aerialviews.R
 import com.neilturner.aerialviews.databinding.MainActivityBinding
 import com.neilturner.aerialviews.models.prefs.GeneralPrefs
 import com.neilturner.aerialviews.ui.helpers.PreferenceHelper
+import com.neilturner.aerialviews.ui.helpers.SavedStateHelper
 import com.neilturner.aerialviews.ui.screensaver.TestActivity
 import com.neilturner.aerialviews.ui.settings.ImportExportFragment
 import kotlinx.coroutines.launch
@@ -26,7 +27,7 @@ class MainActivity :
     private var fromScreensaver = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        super.onCreate(SavedStateHelper.dropUnreadable(savedInstanceState))
         binding = MainActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
