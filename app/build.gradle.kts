@@ -3,6 +3,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.compose.compiler)
     alias(libs.plugins.google.services)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.serialization)
@@ -16,7 +17,11 @@ plugins {
 
 android {
     namespace = "com.neilturner.aerialviews"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     var betaVersion = ""
     val keyProps = loadProperties("secrets.properties")
@@ -56,10 +61,18 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+        compose = true
     }
 
     lint {
         abortOnError = false
+    }
+
+    testOptions {
+        unitTests {
+            // Compose overlay tests run on Robolectric, which needs the real resources
+            isIncludeAndroidResources = true
+        }
     }
 
     bundle {
@@ -217,6 +230,17 @@ dependencies {
 
     implementation(libs.bundles.kotlin)
     implementation(libs.bundles.androidx)
+
+    // Compose - screensaver overlay, loading and progress UI
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.material3)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.activity.compose)
+    implementation(libs.compose.ui.tooling.preview)
+    debugImplementation(libs.compose.ui.tooling)
     implementation(libs.bundles.flowbus)
     implementation(libs.bundles.kotpref)
     implementation(libs.bundles.coil)
@@ -242,6 +266,15 @@ dependencies {
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.content.negotiation)
     testRuntimeOnly(libs.junit.jupiter.engine)
+
+    // Compose UI tests. createComposeRule() is a JUnit 4 rule and Robolectric's runner is JUnit 4,
+    // so the vintage engine is needed alongside Jupiter on the JUnit Platform.
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.junit.junit)
+    testImplementation(libs.junit)
+    testRuntimeOnly(libs.junit.vintage.engine)
+    debugImplementation(libs.compose.ui.test.manifest)
 
     implementation(libs.profileinstaller)
     "baselineProfile"(project(":baselineprofile"))
