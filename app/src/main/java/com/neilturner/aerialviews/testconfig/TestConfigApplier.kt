@@ -99,7 +99,6 @@ object TestConfigApplier {
         general.slideshowSpeed?.let { GeneralPrefs.slideshowSpeed = it }
         general.messageApiEnabled?.let { GeneralPrefs.messageApiEnabled = it }
         general.messageApiPort?.let { GeneralPrefs.messageApiPort = it }
-        general.slideshowSpeed?.let { GeneralPrefs.slideshowSpeed = it }
         general.photoScalePortrait?.let { value ->
             enumOrNull<PhotoScale>(value)?.let { GeneralPrefs.photoScalePortrait = it }
         }

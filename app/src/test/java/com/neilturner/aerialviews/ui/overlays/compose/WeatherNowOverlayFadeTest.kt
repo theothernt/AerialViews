@@ -112,4 +112,18 @@ class WeatherNowOverlayFadeTest {
         compose.mainClock.advanceTimeBy(400)
         assertEquals(1f, fade.alpha.value, frameTolerance)
     }
+
+    @Test
+    fun `an empty weather event keeps the last valid weather visible`() {
+        show()
+        compose.mainClock.advanceTimeBy(400)
+        compose.onNodeWithText("London").assertExists()
+
+        setWeather("", "")
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(400)
+
+        compose.onNodeWithText("London").assertExists()
+        assertEquals(1f, fade.alpha.value, frameTolerance)
+    }
 }

@@ -3,10 +3,6 @@ package com.neilturner.aerialviews.ui.overlays.compose
 import android.graphics.Bitmap
 import android.util.TypedValue
 import android.widget.TextView
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -104,11 +100,10 @@ fun NowPlayingOverlay(
         }
     val albumArt = displayed.albumArt
 
-    AnimatedVisibility(
-        visible = displayed.text.isNotBlank(),
-        enter = fadeIn(tween(durationMillis = NOW_PLAYING_FADE_MILLIS)),
-        exit = fadeOut(tween(durationMillis = NOW_PLAYING_FADE_MILLIS)),
-    ) {
+    // Only [fade] owns the line's opacity. An AnimatedVisibility fade on top multiplies with it,
+    // so a track appearing after a blank line ran both 300ms fades at once and faded in dimmer and
+    // slower than the View's single one.
+    if (displayed.text.isNotBlank()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.alpha(fade.alpha.value),

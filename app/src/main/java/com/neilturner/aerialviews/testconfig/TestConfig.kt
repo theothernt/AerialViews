@@ -34,8 +34,6 @@ data class GeneralConfig(
     val slideshowSpeed: String? = null,
     val messageApiEnabled: Boolean? = null,
     val messageApiPort: String? = null,
-    /** Seconds each photo or video is shown, so a run does not wait the default 30s per item. */
-    val slideshowSpeed: String? = null,
     /** `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings. */
     val photoScalePortrait: String? = null,
     /** `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings. */

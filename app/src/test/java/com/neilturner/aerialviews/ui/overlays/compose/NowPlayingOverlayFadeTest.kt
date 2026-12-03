@@ -118,4 +118,19 @@ class NowPlayingOverlayFadeTest {
         compose.mainClock.advanceTimeBy(150)
         assertEquals(1f, fade.alpha.value, frameTolerance)
     }
+
+    @Test
+    fun `a blank event removes the line as soon as its fade-out finishes`() {
+        show()
+        compose.mainClock.advanceTimeBy(400)
+        compose.onNodeWithText("One · A").assertExists()
+
+        compose.runOnUiThread { state.value = NowPlayingOverlayState(MusicEvent()) }
+        compose.waitForIdle()
+        // The 300ms fade-out and the frame that drops the line. An exit animation on top of the
+        // fade kept the line in the tree for a second 300ms, so it would still be here at 400ms.
+        compose.mainClock.advanceTimeBy(400)
+
+        compose.onNodeWithText("One · A").assertDoesNotExist()
+    }
 }

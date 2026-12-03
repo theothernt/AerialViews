@@ -55,6 +55,9 @@ fun WeatherNowOverlay(
     // The View fades out, swaps the content while it is invisible, then fades back in. Nothing on
     // screen snaps straight to the new content instead of fading out an empty line first.
     LaunchedEffect(layout, weather) {
+        // The View ignores incomplete responses and keeps its last displayed weather. Do the same
+        // here rather than replacing good data with an empty event.
+        if (!hasWeather(layout, weather)) return@LaunchedEffect
         if (displayed == weather) return@LaunchedEffect
         if (hasWeather(layout, displayed)) fade.fadeOut() else fade.snapHidden()
         displayed = weather
