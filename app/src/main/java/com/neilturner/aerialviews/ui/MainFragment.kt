@@ -105,7 +105,8 @@ class MainFragment :
     private fun openSystemScreensaverSettings() {
         // Show warning but try to invoke screensaver settings anyway
         // just in case device detection is wrong in future, etc
-        if (!DeviceHelper.canAccessScreensaverSettings()) {
+        val settingsRemoved = !DeviceHelper.canAccessScreensaverSettings(requireContext())
+        if (settingsRemoved) {
             lifecycleScope.launch {
                 ToastHelper.show(
                     requireContext(),
@@ -122,23 +123,31 @@ class MainFragment :
         intents += Intent(SCREENSAVER_SETTINGS)
         // intents += Intent(SETTINGS)
 
-        intents.forEach { intent ->
-            if (intentAvailable(intent)) {
-                try {
-                    Timber.i("Trying... $intent")
-                    startActivity(intent)
-                    // return
-                } catch (ex: Exception) {
-                    Timber.e(ex)
-                }
+        var launched = false
+        for (intent in intents) {
+            if (!intentAvailable(intent)) {
+                continue
+            }
+            try {
+                Timber.i("Trying... $intent")
+                startActivity(intent)
+                launched = true
+                // Stop at the first one that opens so two settings screens don't stack
+                break
+            } catch (ex: Exception) {
+                Timber.e(ex)
             }
         }
 
-        lifecycleScope.launch {
-            ToastHelper.show(
-                requireContext(),
-                R.string.settings_system_options_error,
-            )
+        // The "removed" message above already explains why nothing opened,
+        // and if an intent did open there's nothing to report
+        if (!launched && !settingsRemoved) {
+            lifecycleScope.launch {
+                ToastHelper.show(
+                    requireContext(),
+                    R.string.settings_system_options_error,
+                )
+            }
         }
     }
 

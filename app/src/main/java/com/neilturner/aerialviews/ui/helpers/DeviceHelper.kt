@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.util.TypedValue
 import com.neilturner.aerialviews.services.Display
+import com.neilturner.aerialviews.utils.getPackageInfoCompat
 import java.util.Locale
 import kotlin.math.min
 
@@ -71,10 +72,10 @@ object DeviceHelper {
         }
     }
 
-    fun canAccessScreensaverSettings(): Boolean =
+    fun canAccessScreensaverSettings(context: Context): Boolean =
         !(
             isFireTV() ||
-                isGoogleTV()
+                isGoogleTVDevice(context)
         )
 
     // https://stackoverflow.com/a/55355049/247257
@@ -119,7 +120,29 @@ object DeviceHelper {
 
     fun isNvidiaShield(): Boolean = deviceName().contains("NVIDIA", true)
 
-    fun isGoogleTV(): Boolean = deviceName().contains("Google Chromecast", true)
+    // Google TV devices from other makers (Sony, TCL, Philips, Vestel...) don't have
+    // "Google Chromecast" in their name, but they all ship the Google TV home screen app
+    fun isGoogleTVDevice(context: Context): Boolean =
+        isGoogleTVDevice(
+            deviceName = deviceName(),
+            hasGoogleTVLauncher = isPackageInstalled(context, GOOGLE_TV_LAUNCHER),
+        )
+
+    fun isGoogleTVDevice(
+        deviceName: String,
+        hasGoogleTVLauncher: Boolean,
+    ): Boolean =
+        // Chromecast with Google TV ships the launcher too, so the name check is only
+        // a fallback for devices where the launcher package isn't visible to us
+        deviceName.contains("Google Chromecast", true) || hasGoogleTVLauncher
+
+    private fun isPackageInstalled(
+        context: Context,
+        packageName: String,
+    ): Boolean = runCatching { context.packageManager.getPackageInfoCompat(packageName) }.isSuccess
+
+    // Keep in sync with the <queries> entry in AndroidManifest.xml
+    private const val GOOGLE_TV_LAUNCHER = "com.google.android.apps.tv.launcherx"
 
     fun hasHevcSupport(): Boolean = !isEmulator()
 
