@@ -129,6 +129,7 @@ class VideoPlayerView
             removeCallbacks(almostFinishedRunnable)
             state = VideoState() // Reset params for each video
             state.type = media.source
+            state.isLive = media.isLive
             currentMedia = media
             separateAudioFailed = false
             cancelVolumeFade()
@@ -276,7 +277,11 @@ class VideoPlayerView
 
                 Player.STATE_ENDED -> {
                     Timber.i("Playback ended...")
-                    if (player?.repeatMode == Player.REPEAT_MODE_OFF) {
+                    if (isLiveStream) {
+                        // A live stream that reports an end (eg. its window closed) must not be
+                        // swapped out like a clip: reloading is what shows the black flash.
+                        Timber.i("Live stream ended, not treating it as the end of the item")
+                    } else if (player?.repeatMode == Player.REPEAT_MODE_OFF) {
                         listener?.onVideoAlmostFinished()
                     }
                 }
@@ -545,8 +550,20 @@ class VideoPlayerView
             volumeHelper.cancel()
         }
 
+        /**
+         * A live stream has no end to schedule, and cutting it off mid-play is what fades the
+         * screen to black and reloads the same URL. RTSP is included for the same reason.
+         */
+        private val isLiveStream: Boolean
+            get() = state.isLive || state.type == AerialMediaSource.RTSP || exoPlayer.isCurrentMediaItemLive
+
         private fun setupAlmostFinishedRunnable() {
             removeCallbacks(almostFinishedRunnable)
+
+            if (isLiveStream) {
+                Timber.i("Live stream, so no finish timer is scheduled")
+                return
+            }
 
             if (state.startPosition <= 0 && state.endPosition <= 0 && state.type != AerialMediaSource.RTSP) {
                 if (GeneralPrefs.loopUntilSkipped) {
@@ -633,6 +650,7 @@ class VideoPlayerView
 data class VideoState(
     var ready: Boolean = false,
     var type: AerialMediaSource = AerialMediaSource.UNKNOWN,
+    var isLive: Boolean = false,
     var prepared: Boolean = false,
     var loopCount: Int = 0,
     var startPosition: Long = 0L,

@@ -1167,6 +1167,17 @@ class ScreenController(
     override fun onVideoAlmostFinished() {
         // A video can still report a finish after the screen has moved on to a photo.
         if (!PlaybackCallbacks.videoEventAppliesTo(currentMedia?.type)) return
+
+        // A live stream that is the whole playlist has nothing to advance to, so fadeOutCurrentItem
+        // would only reload the same URL through a black screen.
+        val isSingleLiveItem =
+            this::playlist.isInitialized &&
+                PlaybackCallbacks.keepLiveItemOnScreen(currentMedia?.isLive == true, playlist.size)
+        if (isSingleLiveItem) {
+            Timber.i("Live stream is the only item in the playlist, leaving it playing")
+            return
+        }
+
         fadeOutCurrentItem()
     }
 

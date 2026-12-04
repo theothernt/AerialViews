@@ -13,6 +13,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
@@ -241,6 +242,12 @@ object VideoPlayerHelper {
                 .createMediaSource(mediaItem)
         }
 
+        AerialMediaSource.HLS -> {
+            HlsMediaSource
+                .Factory(defaultDataSourceFactory(context))
+                .createMediaSource(mediaItem)
+        }
+
         AerialMediaSource.RTSP -> {
             RtspMediaSource
                 .Factory()
@@ -296,6 +303,13 @@ object VideoPlayerHelper {
         val maxVideoLength = prefs.maxVideoLength.toLong() * 1000
         val isLengthLimited = maxVideoLength >= TEN_SECONDS
         val isShortVideo = player.duration in 1..<maxVideoLength
+
+        if (type == AerialMediaSource.HLS) {
+            // An HLS live playlist reports the length of its current window as the duration, which
+            // would otherwise be treated as the end of the item and cut the stream off.
+            Timber.i("HLS streams have no fixed length, so no end position is used")
+            return Pair(0, 0)
+        }
 
         if (type == AerialMediaSource.RTSP) {
             Timber.i("Calculating RTSP stream length...")

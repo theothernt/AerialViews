@@ -12,4 +12,15 @@ import com.neilturner.aerialviews.models.enums.AerialMediaType
 object PlaybackCallbacks {
     /** Whether a video player event belongs to the item currently on screen. */
     fun videoEventAppliesTo(currentType: AerialMediaType?): Boolean = currentType == AerialMediaType.VIDEO
+
+    /**
+     * Whether a live stream has nowhere to advance to, so it should be left playing.
+     *
+     * Reloading the only item in the playlist means fading to black and preparing the same URL
+     * again, which on a live stream is a visible flash every window rather than a real transition.
+     */
+    fun keepLiveItemOnScreen(
+        isLive: Boolean,
+        playlistSize: Int,
+    ): Boolean = isLive && playlistSize <= 1
 }

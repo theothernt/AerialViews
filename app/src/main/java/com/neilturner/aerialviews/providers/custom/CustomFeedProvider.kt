@@ -628,6 +628,7 @@ class CustomFeedProvider(
                         uri,
                         type = AerialMediaType.VIDEO,
                         source = AerialMediaSource.RTSP,
+                        isLive = true,
                         metadata =
                             AerialMediaMetadata(
                                 shortDescription = "",
@@ -663,6 +664,7 @@ class CustomFeedProvider(
                         uri,
                         type = AerialMediaType.VIDEO,
                         source = AerialMediaSource.HLS,
+                        isLive = true,
                         metadata =
                             AerialMediaMetadata(
                                 shortDescription = "",

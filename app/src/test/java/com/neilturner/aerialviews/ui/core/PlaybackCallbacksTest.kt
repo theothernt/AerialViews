@@ -20,4 +20,19 @@ class PlaybackCallbacksTest {
     fun `video events are ignored before playback starts`() {
         assertFalse(PlaybackCallbacks.videoEventAppliesTo(null))
     }
+
+    @Test
+    fun `a live stream that is the whole playlist is left on screen`() {
+        assertTrue(PlaybackCallbacks.keepLiveItemOnScreen(isLive = true, playlistSize = 1))
+    }
+
+    @Test
+    fun `a live stream with another item after it advances normally`() {
+        assertFalse(PlaybackCallbacks.keepLiveItemOnScreen(isLive = true, playlistSize = 2))
+    }
+
+    @Test
+    fun `a normal video is never kept on screen`() {
+        assertFalse(PlaybackCallbacks.keepLiveItemOnScreen(isLive = false, playlistSize = 1))
+    }
 }
