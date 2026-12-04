@@ -560,17 +560,14 @@ class VideoPlayerView
         private fun setupAlmostFinishedRunnable() {
             removeCallbacks(almostFinishedRunnable)
 
-            if (isLiveStream) {
-                Timber.i("Live stream, so no finish timer is scheduled")
-                return
-            }
-
-            if (state.startPosition <= 0 && state.endPosition <= 0 && state.type != AerialMediaSource.RTSP) {
-                if (GeneralPrefs.loopUntilSkipped) {
-                    Timber.i("The video will only finish when skipped manually")
+            // Nothing to count down when there is no end position: a live stream would be cut off
+            // mid-play, and media that reported no duration never had a reliable length to trust.
+            // Either way the item is left playing, and STATE_ENDED advances it if the media ends.
+            if (state.endPosition <= state.startPosition) {
+                if (isLiveStream) {
+                    Timber.i("Live stream, so no finish timer is scheduled")
                 } else {
-                    postDelayed(almostFinishedRunnable, 2 * 1000)
-                    if (progressBar) GlobalBus.post(ProgressBarEvent(ProgressState.RESET))
+                    Timber.i("No known end position, so no finish timer is scheduled")
                 }
                 return
             }
@@ -614,8 +611,6 @@ class VideoPlayerView
 
             if (GeneralPrefs.loopUntilSkipped) {
                 Timber.i("Looping until skipped, so no finish timer is scheduled")
-            } else if (state.type == AerialMediaSource.RTSP && state.endPosition == 0L) {
-                Timber.i("The video will only finish when skipped manually")
             } else {
                 Timber.i("Video will finish in: ${delay.milliseconds}")
                 postDelayed(almostFinishedRunnable, delay)
