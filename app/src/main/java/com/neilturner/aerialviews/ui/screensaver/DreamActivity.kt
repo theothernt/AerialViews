@@ -46,7 +46,9 @@ class DreamActivity :
 
     // Compose needs a LifecycleOwner and SavedStateRegistryOwner above the ComposeView, and a
     // DreamService provides neither. TestActivity gets both from AppCompatActivity.
-    private val lifecycleRegistry = LifecycleRegistry(this)
+    // Not a val: a registry that has reached DESTROYED can never move again, and a dream window can
+    // be attached a second time (see attachSavedStateAndLifecycle).
+    private var lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
 
     override val lifecycle: Lifecycle
@@ -108,8 +110,17 @@ class DreamActivity :
      * `SavedStateRegistry.performRestore` throws if it is called twice. Restoring and creating are
      * therefore each done at most once, and creating is skipped if the lifecycle has already moved
      * past CREATED (a plain ON_CREATE event would walk it back down).
+     *
+     * [onDetachedFromWindow] destroys this lifecycle. If the system attaches the window of this same
+     * dream again, the destroyed registry cannot be reused - sending ON_CREATE threw
+     * `IllegalStateException: State is 'DESTROYED' and cannot be moved to CREATED` - so it is
+     * replaced, exactly as a freshly created DreamService instance would have been.
      */
-    private fun attachSavedStateAndLifecycle() {
+    internal fun attachSavedStateAndLifecycle() {
+        if (lifecycleRegistry.currentState == Lifecycle.State.DESTROYED) {
+            Timber.d("Lifecycle was destroyed with the previous window — creating a new one")
+            lifecycleRegistry = LifecycleRegistry(this)
+        }
         if (!savedStateRegistry.isRestored && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
             savedStateRegistryController.performRestore(null)
         }
