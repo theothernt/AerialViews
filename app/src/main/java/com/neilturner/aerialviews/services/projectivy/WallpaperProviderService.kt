@@ -2,7 +2,9 @@ package com.neilturner.aerialviews.services.projectivy
 
 import android.app.Service
 import android.content.Intent
+import android.os.Build
 import android.os.IBinder
+import com.neilturner.aerialviews.models.enums.AerialMediaSource
 import com.neilturner.aerialviews.models.enums.AerialMediaType
 import com.neilturner.aerialviews.models.prefs.ProjectivyAmazonPrefs
 import com.neilturner.aerialviews.models.prefs.ProjectivyApplePrefs
@@ -10,6 +12,7 @@ import com.neilturner.aerialviews.models.prefs.ProjectivyComm1Prefs
 import com.neilturner.aerialviews.models.prefs.ProjectivyComm2Prefs
 import com.neilturner.aerialviews.models.prefs.ProjectivyLocalMediaPrefs
 import com.neilturner.aerialviews.models.prefs.ProjectivyPrefs
+import com.neilturner.aerialviews.models.videos.AerialMedia
 import com.neilturner.aerialviews.providers.AmazonMediaProvider
 import com.neilturner.aerialviews.providers.AppleMediaProvider
 import com.neilturner.aerialviews.providers.Comm1MediaProvider
@@ -17,6 +20,7 @@ import com.neilturner.aerialviews.providers.Comm2MediaProvider
 import com.neilturner.aerialviews.providers.LocalMediaProvider
 import com.neilturner.aerialviews.providers.MediaProvider
 import com.neilturner.aerialviews.providers.ProviderFetchResult
+import com.neilturner.aerialviews.services.projectivy.proxy.AppleProxyUri
 import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import tv.projectivy.plugin.wallpaperprovider.api.Event
@@ -69,7 +73,7 @@ class WallpaperProviderService : Service() {
                                     AerialMediaType.IMAGE -> WallpaperType.IMAGE
                                 }
                             Wallpaper(
-                                media.uri.toString(),
+                                resolveWallpaperUri(media),
                                 wallpaperType,
                                 WallpaperDisplayMode.DEFAULT,
                                 title = media.metadata.shortDescription,
@@ -96,4 +100,17 @@ class WallpaperProviderService : Service() {
             add(AmazonMediaProvider(applicationContext, ProjectivyAmazonPrefs))
             add(LocalMediaProvider(applicationContext, ProjectivyLocalMediaPrefs))
         }
+
+    internal companion object {
+        internal fun resolveWallpaperUri(
+            media: AerialMedia,
+            sdkInt: Int = Build.VERSION.SDK_INT,
+        ): String {
+            val rawUri = media.uri.toString()
+            if (sdkInt >= Build.VERSION_CODES.O && media.source == AerialMediaSource.APPLE) {
+                return AppleProxyUri.toProxyUri(rawUri) ?: rawUri
+            }
+            return rawUri
+        }
+    }
 }

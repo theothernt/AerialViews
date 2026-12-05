@@ -198,6 +198,13 @@
                 android:value="1"/>
         </service>
 
+        <provider
+            android:name=".services.projectivy.proxy.AppleProxyProvider"
+            android:authorities="${applicationId}.appleproxy"
+            android:exported="true"
+            android:grantUriPermissions="false"
+            tools:ignore="ExportedContentProvider" />
+
         <!-- Firebase Analytics and Crashlytics options -->
         <meta-data
             android:name="google_analytics_default_allow_analytics_storage"
