@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The sky and the gaps between the sun and ridges are transparent. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M36,51.5 C39.3,46.6 43.8,43.8 49,43.8 C53.5,43.8 57.4,45.8 60.3,49.5 L47.8,55.8 C43.3,54.7 39.9,53.1 36,51.5 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M51.8,57.4 L71.8,46.6 C76,44.4 79.8,45.9 82,47.2 L82,66.5 L72.5,66.5 C66.2,62.2 59.4,59.7 51.8,57.4 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M26,54 C30,51.8 33.4,52.4 37.7,54.6 C43.1,57.6 48.8,59 55.2,61.1 C61.7,63.2 66.3,65.3 70.7,68.6 L26,68.6 Z" />
+</vector>
