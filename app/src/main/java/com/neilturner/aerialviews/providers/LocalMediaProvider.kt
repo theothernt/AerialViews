@@ -13,6 +13,7 @@ import com.neilturner.aerialviews.models.prefs.LocalProviderPreferences
 import com.neilturner.aerialviews.models.videos.AerialMedia
 import com.neilturner.aerialviews.utils.aerialMediaTypeFor
 import com.neilturner.aerialviews.utils.filename
+import com.neilturner.aerialviews.utils.sortedByLastModifiedDescending
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -151,7 +152,7 @@ class LocalMediaProvider(
                 }
             }
             return@withContext found
-                .sortedByDescending { it.lastModified() }
+                .sortedByLastModifiedDescending()
                 .map { item -> item.absolutePath }
         }
 
@@ -245,7 +246,7 @@ class LocalMediaProvider(
             return@withContext files
                 .filter { item -> !FileHelper.isDotOrHiddenFile(item) }
                 .map { File(it) }
-                .sortedByDescending { it.lastModified() }
+                .sortedByLastModifiedDescending()
                 .map { it.absolutePath }
         }
 
@@ -327,7 +328,7 @@ class LocalMediaProvider(
 
             return@withContext found
                 .filter { FileHelper.isSupportedAudioType(it.name) }
-                .sortedByDescending { it.lastModified() }
+                .sortedByLastModifiedDescending()
                 .map { file ->
                     MusicTrack(
                         uri = file.toUri(),
