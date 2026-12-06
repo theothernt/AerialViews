@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import com.neilturner.aerialviews.data.PlaylistCacheRepository
 import com.neilturner.aerialviews.data.network.NetworkHelper
+import com.neilturner.aerialviews.data.network.NetworkState
 import com.neilturner.aerialviews.models.MediaPlaylist
 import com.neilturner.aerialviews.models.TimeOfDayFilter
 import com.neilturner.aerialviews.models.enums.AerialMediaSource
@@ -47,7 +48,7 @@ internal class MediaServiceTest {
         mockkObject(FirebaseHelper)
         every { FirebaseHelper.analyticsEvent(any(), any()) } returns Unit
         mockkObject(NetworkHelper)
-        every { NetworkHelper.isOnWifiOrEthernet(any()) } returns false
+        every { NetworkHelper.getNetworkState(any()) } returns NetworkState.CELLULAR
     }
 
     @AfterEach
@@ -216,7 +217,7 @@ internal class MediaServiceTest {
     @Test
     fun `cache path keeps remote media on wifi`() =
         runTest {
-            every { NetworkHelper.isOnWifiOrEthernet(any()) } returns true
+            every { NetworkHelper.getNetworkState(any()) } returns NetworkState.WIFI
 
             val cachedItems = slot<List<AerialMedia>>()
             mockkConstructor(PlaylistCacheRepository::class)
@@ -256,6 +257,78 @@ internal class MediaServiceTest {
             } finally {
                 unmockkConstructor(PlaylistCacheRepository::class)
             }
+        }
+
+    @Test
+    fun `wifiOnly keeps remote sources when the network state is unknown`() =
+        runTest {
+            // Some ROMs cannot answer ConnectivityManager at all ("Package android does not
+            // belong to..."). Reading that as "off wi-fi" used to crash, and filtering it would
+            // leave those devices with an empty screensaver.
+            every { NetworkHelper.getNetworkState(any()) } returns NetworkState.UNKNOWN
+
+            val cachedItems = slot<List<AerialMedia>>()
+            mockkConstructor(PlaylistCacheRepository::class)
+
+            try {
+                coEvery { anyConstructed<PlaylistCacheRepository>().isCacheValid(any(), any()) } returns false
+                coEvery { anyConstructed<PlaylistCacheRepository>().getCachedPlaylist(any()) } returns null
+                coEvery {
+                    anyConstructed<PlaylistCacheRepository>()
+                        .cachePlaylist(capture(cachedItems), any(), any(), any())
+                } just Runs
+
+                val remoteProvider =
+                    FakeMediaProvider(
+                        context = context,
+                        media = listOf(testMedia("apple-1", AerialMediaSource.APPLE)),
+                        type = ProviderSourceType.REMOTE,
+                    )
+
+                val service =
+                    MediaService(
+                        context = context,
+                        providers = mutableListOf(remoteProvider),
+                        config = defaultConfig().copy(playlistCache = true, wifiOnly = true),
+                        hashFn = { "test-hash" },
+                    )
+
+                val result = service.fetchMedia()
+
+                assertEquals(1, remoteProvider.fetchCount, "Remote provider must still be contacted")
+                assertEquals(1, cachedItems.captured.size)
+                assertTrue(cachedItems.captured.any { it.source.requiresNetwork })
+                assertEquals(1, result.mediaPlaylist.size)
+            } finally {
+                unmockkConstructor(PlaylistCacheRepository::class)
+            }
+        }
+
+    @Test
+    fun `wifiOnly is ignored when disabled`() =
+        runTest {
+            every { NetworkHelper.getNetworkState(any()) } returns NetworkState.CELLULAR
+
+            val remoteProvider =
+                FakeMediaProvider(
+                    context = context,
+                    media = listOf(testMedia("apple-1", AerialMediaSource.APPLE)),
+                    type = ProviderSourceType.REMOTE,
+                )
+
+            val service =
+                MediaService(
+                    context = context,
+                    providers = mutableListOf(remoteProvider),
+                    config = defaultConfig().copy(wifiOnly = false),
+                    hashFn = { "test-hash" },
+                )
+
+            val result = service.fetchMedia()
+
+            assertEquals(1, remoteProvider.fetchCount)
+            assertEquals(1, result.mediaPlaylist.size)
+            assertEquals(AerialMediaSource.APPLE, result.mediaPlaylist.nextItem()?.source)
         }
 
     @Test

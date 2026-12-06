@@ -19,6 +19,39 @@ import java.net.NetworkInterface
 import java.net.Socket
 import java.util.Locale
 
+/**
+ * What kind of network the device is on, as far as the platform will tell us.
+ * See [NetworkHelper.getNetworkState].
+ */
+enum class NetworkState(
+    /** Human-readable name, used in logs and diagnostics. */
+    val label: String,
+) {
+    WIFI("Wi-Fi"),
+    ETHERNET("Ethernet"),
+    CELLULAR("Cellular"),
+    OTHER("Other"),
+    DISCONNECTED("Disconnected"),
+
+    /** The platform could not answer: missing service, no permission, or a broken ROM. */
+    UNKNOWN("Unknown"),
+    ;
+
+    /**
+     * Whether wi-fi-only mode should exclude remote providers in this state.
+     *
+     * [UNKNOWN] is deliberately permissive: if the platform cannot tell us (some ROMs throw
+     * from ConnectivityService), filtering would hide every remote source instead of
+     * protecting the user's mobile data.
+     */
+    val shouldFilterRemote: Boolean
+        get() =
+            when (this) {
+                WIFI, ETHERNET, UNKNOWN -> false
+                CELLULAR, OTHER, DISCONNECTED -> true
+            }
+}
+
 object NetworkHelper {
     /**
      * Always use the application context here. ConnectivityManager caches the last created
@@ -32,12 +65,46 @@ object NetworkHelper {
     /**
      * Get network capabilities for the active network.
      * Returns null if no active network or capabilities cannot be determined.
+     *
+     * This is a best-effort lookup — it feeds logging and the "wi-fi only" filter — so it must
+     * never throw. Some ROMs (dual-app / app-clone containers, secondary users and modified
+     * builds) answer the binder call with a [SecurityException] from ConnectivityService
+     * ("Package android does not belong to <uid>") instead of returning capabilities.
      */
     @Suppress("DEPRECATION")
     fun getActiveNetworkCapabilities(context: Context): NetworkCapabilities? {
         val connectivityManager = getConnectivityManager(context) ?: return null
-        val network = connectivityManager.activeNetwork ?: return null
-        return connectivityManager.getNetworkCapabilities(network)
+        return try {
+            val network = connectivityManager.activeNetwork ?: return null
+            connectivityManager.getNetworkCapabilities(network)
+        } catch (ex: Exception) {
+            Timber.w(ex, "Unable to read network capabilities: ${ex.message}")
+            null
+        }
+    }
+
+    /**
+     * Best-effort answer to "what network are we on?".
+     *
+     * Distinguishes "we could not ask" ([NetworkState.UNKNOWN]) from "there is no network"
+     * ([NetworkState.DISCONNECTED]), because the wi-fi-only filter treats them differently.
+     */
+    @Suppress("DEPRECATION")
+    fun getNetworkState(context: Context): NetworkState {
+        val connectivityManager = getConnectivityManager(context) ?: return NetworkState.UNKNOWN
+        return try {
+            val network = connectivityManager.activeNetwork ?: return NetworkState.DISCONNECTED
+            val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return NetworkState.UNKNOWN
+            when {
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> NetworkState.WIFI
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> NetworkState.ETHERNET
+                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> NetworkState.CELLULAR
+                else -> NetworkState.OTHER
+            }
+        } catch (ex: Exception) {
+            Timber.w(ex, "Unable to determine network state: ${ex.message}")
+            NetworkState.UNKNOWN
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -56,23 +123,13 @@ object NetworkHelper {
         return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    fun isOnWifiOrEthernet(context: Context): Boolean {
-        val capabilities = getActiveNetworkCapabilities(context) ?: return false
-        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-    }
-
-    fun isOnWifi(context: Context): Boolean = isOnWifiOrEthernet(context)
-
-    fun getNetworkType(context: Context): String {
-        val capabilities = getActiveNetworkCapabilities(context) ?: return "Disconnected"
-        return when {
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Cellular"
-            else -> "Other"
+    fun isOnWifiOrEthernet(context: Context): Boolean =
+        when (getNetworkState(context)) {
+            NetworkState.WIFI, NetworkState.ETHERNET -> true
+            else -> false
         }
-    }
+
+    fun getNetworkType(context: Context): String = getNetworkState(context).label
 
     fun getIPAddress(context: Context): String {
         // Try modern method first (Android 10+)

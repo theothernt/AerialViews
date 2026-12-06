@@ -118,9 +118,11 @@ class MediaService(
 
     suspend fun fetchMedia(onStatus: (status: LoadingStatus) -> Unit = {}): MediaFetchResult =
         withContext(Dispatchers.IO) {
-            val networkType = NetworkHelper.getNetworkType(context)
-            val filterRemote = config.wifiOnly && !NetworkHelper.isOnWifiOrEthernet(context)
-            Timber.i("MediaService: Network: $networkType | WiFi-only mode: ${config.wifiOnly} | Filtering remote sources: $filterRemote")
+            val networkState = NetworkHelper.getNetworkState(context)
+            val filterRemote = config.wifiOnly && networkState.shouldFilterRemote
+            Timber.i(
+                "MediaService: Network: ${networkState.label} | WiFi-only mode: ${config.wifiOnly} | Filtering remote sources: $filterRemote",
+            )
 
             val settingsHash = hashFn?.invoke() ?: buildCompositeHash(filterRemote)
             val cacheRepo =
