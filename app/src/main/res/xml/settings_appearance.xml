@@ -2,6 +2,13 @@
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
         <PreferenceCategory app:title="@string/category_appearance">
+
+                <CheckBoxPreference
+                    app:defaultValue="false"
+                    app:key="use_compose_screensaver"
+                    app:title="@string/appearance_screensaver_ui_title"
+                    app:summary="@string/appearance_screensaver_ui_summary" />
+
                 <Preference
                     app:title="@string/appearance_startup_title"
                     app:summary="@string/appearance_startup_summary"

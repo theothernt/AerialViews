@@ -29,6 +29,7 @@ import com.neilturner.aerialviews.ui.controls.ProgressState
 import com.neilturner.aerialviews.ui.core.ImagePlayerHelper.buildGifDecoder
 import com.neilturner.aerialviews.ui.core.ImagePlayerHelper.buildOkHttpClient
 import com.neilturner.aerialviews.ui.helpers.BitmapHelper
+import com.neilturner.aerialviews.ui.screensaver.xml.ScreenController
 import com.neilturner.aerialviews.utils.FirebaseHelper
 import com.neilturner.aerialviews.utils.filename
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +39,7 @@ import kotlinx.coroutines.launch
 import me.kosert.flowbus.GlobalBus
 import timber.log.Timber
 import java.io.BufferedInputStream
+import java.io.Closeable
 import java.io.InputStream
 import java.io.PushbackInputStream
 import kotlin.time.Duration.Companion.milliseconds
@@ -151,7 +153,7 @@ class ImagePlayerView : FrameLayout {
                 val headerBytes = ByteArray(BitmapHelper.HEADER_BUFFER_SIZE)
                 val headerLength = readUpTo(stream, headerBytes, headerBytes.size)
                 if (headerLength <= 0) {
-                    stream.close()
+                    stream.closeQuietly()
                     loadImage(media, stripCredentialsForCoil(media))
                     return@launch
                 }
@@ -174,15 +176,15 @@ class ImagePlayerView : FrameLayout {
                 loadImage(media, stream)
             } catch (e: TransportException) {
                 Timber.e(e, "SMB transport dropped while reading image header")
-                stream.close()
+                stream.closeQuietly()
                 onPlayerError()
             } catch (e: SMBRuntimeException) {
                 Timber.e(e, "SMB runtime error while reading image header")
-                stream.close()
+                stream.closeQuietly()
                 onPlayerError()
             } catch (e: Exception) {
                 Timber.e(e, "Unexpected error reading image stream")
-                stream.close()
+                stream.closeQuietly()
                 onPlayerError()
             }
         }
@@ -226,14 +228,24 @@ class ImagePlayerView : FrameLayout {
             Timber.e(ex, "Exception while trying to load image: ${ex.message}")
 
             if (data is InputStream) {
-                try {
-                    data.close()
-                } catch (_: Exception) {
-                    // ignore
-                }
+                data.closeQuietly()
             }
 
             listener?.onImageError()
+        }
+    }
+
+    /**
+     * Closes without throwing. A failed close must never surface from cleanup code: a stream
+     * whose backing storage disappeared (removable drive ejected, mount dropped, MediaProvider
+     * FUSE session gone) reports ENOTCONN from [Closeable.close], and an exception thrown from
+     * a catch block escapes [ioScope] and kills the process.
+     */
+    private fun Closeable.closeQuietly() {
+        try {
+            close()
+        } catch (e: Exception) {
+            Timber.w(e, "Ignoring error while closing image stream: ${e.message}")
         }
     }
 

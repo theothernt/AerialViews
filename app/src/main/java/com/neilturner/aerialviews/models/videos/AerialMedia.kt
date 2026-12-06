@@ -12,6 +12,11 @@ data class AerialMedia(
     var source: AerialMediaSource = AerialMediaSource.UNKNOWN,
     var metadata: AerialMediaMetadata = AerialMediaMetadata(),
     var audioUri: Uri? = null,
+    /**
+     * True for a stream without an end (HLS or RTSP), so playback is never treated as a clip that
+     * finishes and needs replacing.
+     */
+    var isLive: Boolean = false,
 )
 
 data class AerialMediaMetadata(

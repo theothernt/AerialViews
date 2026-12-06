@@ -31,8 +31,13 @@ data class GeneralConfig(
     val shuffleVideos: Boolean? = null,
     val autoTimeOfDay: Boolean? = null,
     val wifiOnly: Boolean? = null,
+    val slideshowSpeed: String? = null,
     val messageApiEnabled: Boolean? = null,
     val messageApiPort: String? = null,
+    /** `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings. */
+    val photoScalePortrait: String? = null,
+    /** `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings. */
+    val photoScaleLandscape: String? = null,
 )
 
 /** Provider blocks. Any provider that is missing is disabled before the config is applied. */

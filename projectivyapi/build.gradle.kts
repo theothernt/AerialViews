@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "tv.projectivy.plugin.wallpaperprovider.api"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     defaultConfig {
         minSdk = 24
     }
@@ -15,11 +19,6 @@ android {
     }
 
     buildTypes {
-        release {
-            optimization {
-                enable = false
-            }
-        }
         create("nonMinifiedRelease") {
         }
         create("benchmarkRelease") {
@@ -27,7 +26,7 @@ android {
     }
 
     kotlin {
-        jvmToolchain(21)
+        jvmToolchain(25)
     }
 }
 

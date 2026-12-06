@@ -1,4 +1,4 @@
-package com.neilturner.aerialviews.ui.core
+package com.neilturner.aerialviews.ui.screensaver.xml
 
 import android.content.Context
 import android.graphics.Color
@@ -9,7 +9,17 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilturner.aerialviews.R
 import com.neilturner.aerialviews.data.PlaylistCacheRepository
 import com.neilturner.aerialviews.databinding.AerialActivityBinding
@@ -18,6 +28,7 @@ import com.neilturner.aerialviews.databinding.OverlayViewBinding
 import com.neilturner.aerialviews.databinding.VideoViewBinding
 import com.neilturner.aerialviews.models.LoadingStatus
 import com.neilturner.aerialviews.models.MediaPlaylist
+import com.neilturner.aerialviews.models.OverlayIds
 import com.neilturner.aerialviews.models.enums.AerialMediaType
 import com.neilturner.aerialviews.models.enums.DateType
 import com.neilturner.aerialviews.models.enums.LocationType
@@ -37,32 +48,55 @@ import com.neilturner.aerialviews.services.weather.WeatherService
 import com.neilturner.aerialviews.ui.controls.ProgressBar
 import com.neilturner.aerialviews.ui.controls.ProgressBarEvent
 import com.neilturner.aerialviews.ui.controls.ProgressState
+import com.neilturner.aerialviews.ui.core.ExtractedVideoMetadata
+import com.neilturner.aerialviews.ui.core.ImagePlayerView
 import com.neilturner.aerialviews.ui.core.ImagePlayerView.OnImagePlayerEventListener
+import com.neilturner.aerialviews.ui.core.MetadataResolver
+import com.neilturner.aerialviews.ui.core.PlaybackCallbacks
+import com.neilturner.aerialviews.ui.core.ScheduledBlackoutWindow
+import com.neilturner.aerialviews.ui.core.VideoPlayerView
 import com.neilturner.aerialviews.ui.core.VideoPlayerView.OnVideoPlayerEventListener
+import com.neilturner.aerialviews.ui.core.applyVideoMetadataToMedia
+import com.neilturner.aerialviews.ui.core.formatVideoMetadataForLog
 import com.neilturner.aerialviews.ui.helpers.ColourHelper
 import com.neilturner.aerialviews.ui.helpers.FontHelper
 import com.neilturner.aerialviews.ui.helpers.GradientHelper
 import com.neilturner.aerialviews.ui.helpers.NotificationHelper
-import com.neilturner.aerialviews.ui.helpers.OverlayHelper
 import com.neilturner.aerialviews.ui.helpers.OverlayOpacityHelper
 import com.neilturner.aerialviews.ui.helpers.PermissionHelper
 import com.neilturner.aerialviews.ui.helpers.RefreshRateHelper
+import com.neilturner.aerialviews.ui.helpers.SlotHelper
 import com.neilturner.aerialviews.ui.helpers.WindowHelper
-import com.neilturner.aerialviews.ui.overlays.MessageOverlay
-import com.neilturner.aerialviews.ui.overlays.MetadataOverlay
-import com.neilturner.aerialviews.ui.overlays.NowPlayingOverlay
-import com.neilturner.aerialviews.ui.overlays.WeatherForecastOverlay
-import com.neilturner.aerialviews.ui.overlays.WeatherNowOverlay
+import com.neilturner.aerialviews.ui.overlays.EnabledOverlays
+import com.neilturner.aerialviews.ui.overlays.MODE_ALWAYS_VISIBLE
+import com.neilturner.aerialviews.ui.overlays.OverlayVisibilityTarget
+import com.neilturner.aerialviews.ui.overlays.compose.LoadingIndicator
+import com.neilturner.aerialviews.ui.overlays.compose.ProgressBarOverlay
+import com.neilturner.aerialviews.ui.overlays.compose.ScreensaverOverlays
+import com.neilturner.aerialviews.ui.overlays.compose.overlayCorners
+import com.neilturner.aerialviews.ui.overlays.compose.shouldFadeRow
+import com.neilturner.aerialviews.ui.overlays.hiddenOverlayTarget
+import com.neilturner.aerialviews.ui.overlays.overlayVisibilityPlan
 import com.neilturner.aerialviews.ui.overlays.state.MessageOverlayState
 import com.neilturner.aerialviews.ui.overlays.state.OverlayEventBridge
 import com.neilturner.aerialviews.ui.overlays.state.OverlayStateStore
 import com.neilturner.aerialviews.ui.overlays.state.OverlayUiState
+import com.neilturner.aerialviews.ui.overlays.visibleOverlayTarget
+import com.neilturner.aerialviews.ui.overlays.xml.MessageOverlay
+import com.neilturner.aerialviews.ui.overlays.xml.MetadataOverlay
+import com.neilturner.aerialviews.ui.overlays.xml.NowPlayingOverlay
+import com.neilturner.aerialviews.ui.overlays.xml.OverlayHelper
+import com.neilturner.aerialviews.ui.overlays.xml.WeatherForecastOverlay
+import com.neilturner.aerialviews.ui.overlays.xml.WeatherNowOverlay
+import com.neilturner.aerialviews.ui.theme.AerialTheme
 import com.neilturner.aerialviews.utils.DreamTiming
+import com.neilturner.aerialviews.utils.FirebaseHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -105,6 +139,19 @@ class ScreenController(
     private val mediaFadeIn = GeneralPrefs.mediaFadeInDuration.toLong()
     private val mediaFadeOut = GeneralPrefs.mediaFadeOutDuration.toLong()
     private val overlayVisibleAlpha = OverlayOpacityHelper.visibleAlpha(context)
+    private val progressBarLocation = GeneralPrefs.progressBarLocation ?: ProgressBarLocation.DISABLED
+    private val progressBarOpacity = GeneralPrefs.progressBarOpacity.toFloat() / 100
+
+    // Which engine draws the overlays, and the state the Compose layer observes
+    private val useComposeOverlays = GeneralPrefs.useComposeScreensaver
+    private val enabledOverlays = EnabledOverlays.types(context)
+    private val slotPrefs = SlotHelper.slotPrefs(context)
+    private val fadeCorners = GeneralPrefs.overlayFadeCornersSelection
+    private val composeAlternate = MutableStateFlow(false)
+    private val composeFadeAlpha = MutableStateFlow(overlayVisibleAlpha)
+    private val composeFadeAnimate = MutableStateFlow(false)
+    private val composeLoadingText = MutableStateFlow("")
+    private val composeLoadingSpinner = MutableStateFlow(true)
     private val backgroundVideosColour = ColourHelper.colourFromString(GeneralPrefs.backgroundVideos)
 
     private var canShowOverlays = false
@@ -116,6 +163,8 @@ class ScreenController(
     private var loopUntilSkipped = GeneralPrefs.loopUntilSkipped
     private var pauseStartTime: Long = 0
     private var sleepTimerJob: Job? = null
+    private var overlayHideJob: Job? = null
+    private var overlaySettleJob: Job? = null
     private val metadataJobs = mutableMapOf<OverlayType, Job>()
     private var currentMedia: AerialMedia? = null
     private var forcedMuteVideo = false
@@ -151,6 +200,21 @@ class ScreenController(
     private var wasInScheduledBlackoutWindow: Boolean? = null
 
     init {
+        // Which engine this session built. Without it a beta crash report or a "the clock looks
+        // wrong" report cannot be attributed to the Compose path, which is the point of shipping
+        // the toggle to beta at all. Logged unconditionally: the logging window in FirebaseHelper
+        // closed on 2026-11-01, and an attribution tag that never fires cannot do its job.
+        FirebaseHelper.analyticsUserProperty(
+            name = "use_compose_screensaver",
+            value = useComposeOverlays.toString(),
+            alwaysLog = true,
+        )
+        FirebaseHelper.crashlyticsLogKeys(
+            key = "use_compose_screensaver",
+            value = useComposeOverlays,
+            alwaysLog = true,
+        )
+
         val inflater = LayoutInflater.from(context)
         val binding = AerialActivityBinding.inflate(inflater)
 
@@ -211,9 +275,19 @@ class ScreenController(
             loadingContainer.visibility = View.INVISIBLE
         }
 
+        if (useComposeOverlays) {
+            installComposeLoading()
+        }
+
         // Setup overlays and set initial positions
         overlayHelper = OverlayHelper(context, GeneralPrefs)
-        val overlayIds = overlayHelper.buildOverlaysAndIds(overlayViewBinding)
+        val overlayIds =
+            if (useComposeOverlays) {
+                installComposeOverlays()
+                OverlayIds(emptyList(), emptyList(), emptyList(), emptyList())
+            } else {
+                overlayHelper.buildOverlaysAndIds(overlayViewBinding)
+            }
         this.bottomLeftIds = overlayIds.bottomLeftIds
         this.bottomRightIds = overlayIds.bottomRightIds
         this.topLeftIds = overlayIds.topLeftIds
@@ -222,13 +296,15 @@ class ScreenController(
         overlayEventBridge.start()
 
         // Setup progress bar
-        if (GeneralPrefs.progressBarLocation != ProgressBarLocation.DISABLED) {
-            val gravity = if (GeneralPrefs.progressBarLocation == ProgressBarLocation.TOP) Gravity.TOP else Gravity.BOTTOM
+        if (useComposeOverlays) {
+            // The Compose layer draws the bar, so the View stays out of the way entirely.
+            progressBarView.visibility = View.GONE
+        } else if (progressBarLocation != ProgressBarLocation.DISABLED) {
+            val gravity = if (progressBarLocation == ProgressBarLocation.TOP) Gravity.TOP else Gravity.BOTTOM
             (progressBarView.layoutParams as FrameLayout.LayoutParams).gravity = gravity
 
-            val alpha = GeneralPrefs.progressBarOpacity.toFloat() / 100
-            progressBarView.alpha = alpha
-            Timber.i("Progress bar: $alpha, ${GeneralPrefs.progressBarLocation}")
+            progressBarView.alpha = progressBarOpacity
+            Timber.i("Progress bar: $progressBarOpacity, $progressBarLocation")
 
             progressBarView.visibility = View.VISIBLE
         }
@@ -274,7 +350,9 @@ class ScreenController(
                 }
             }
 
-            if (overlayHelper.findOverlay<MessageOverlay>().isNotEmpty() && GeneralPrefs.messageApiEnabled) {
+            // Asked of the slot preferences, not of instantiated Views: with the Compose overlay
+            // layer there are no MessageOverlay Views, and the API would silently never start.
+            if (enabledOverlays.any { it in MESSAGE_OVERLAYS } && GeneralPrefs.messageApiEnabled) {
                 KtorServer.start(context) { messageEvent ->
                     GlobalBus.post(messageEvent)
                 }
@@ -284,13 +362,7 @@ class ScreenController(
             val mediaResult =
                 MediaService(context).fetchMedia { status ->
                     mainScope.launch {
-                        loadingText.text =
-                            when (status) {
-                                LoadingStatus.RESUMING -> resources.getString(R.string.loading_resuming)
-                                LoadingStatus.BUILDING -> resources.getString(R.string.loading_building)
-                                LoadingStatus.LOADING -> resources.getString(R.string.loading_title)
-                            }
-                        loadingSpinner.visibility = View.VISIBLE
+                        onLoadingStatus(status)
                     }
                 }
             playlist = mediaResult.mediaPlaylist
@@ -323,8 +395,8 @@ class ScreenController(
             setupMusicPlayer(mediaResult.musicPlaylist, mediaResult.musicResumeIndex)
 
             // Setup weather service
-            val hasWeatherNowOverlay = overlayHelper.findOverlay<WeatherNowOverlay>().isNotEmpty()
-            val hasForecastOverlay = overlayHelper.findOverlay<WeatherForecastOverlay>().isNotEmpty()
+            val hasWeatherNowOverlay = OverlayType.WEATHER1 in enabledOverlays
+            val hasForecastOverlay = OverlayType.WEATHER2 in enabledOverlays
             if (hasWeatherNowOverlay || hasForecastOverlay) {
                 weatherService =
                     WeatherService(context).apply {
@@ -500,6 +572,10 @@ class ScreenController(
             alternate,
         )
 
+        // The value used for this item, before the flip below - the same corner order the XML
+        // path hands to assignOverlaysAndIds()
+        composeAlternate.value = alternate
+
         if (shouldAlternateOverlays) {
             alternate = !alternate
         }
@@ -565,97 +641,30 @@ class ScreenController(
             view.clearAnimation()
         }
 
-        // Hide overlays immediately
-//        if (autoHideOverlayDelay.toInt() == 0) {
-//            overlayHelper.isHidden = true
-//            setOverlayInstancesHidden(true)
-//            overlayHelper.getOverlaysToFade().forEach { it.alpha = 0f }
-//            // Also hide gradients immediately if they have fading overlays
-//            // AND no persistent overlays
-//            if (GeneralPrefs.showTopGradient && overlayHelper.hasTopOverlaysToFade() && !overlayHelper.hasTopPersistentOverlays()) {
-//                gradientTopView.alpha = 0f
-        when (overlayVisibilityMode) {
-            "ALWAYS_VISIBLE" -> {
-                // Overlays stay visible, no hiding
-                overlayHelper.getOverlaysToFade().forEach { it.alpha = overlayVisibleAlpha }
-                if (GeneralPrefs.showTopGradient && overlayHelper.hasTopOverlaysToFade()) {
-                    gradientTopView.alpha = 1f
-                }
-                if (GeneralPrefs.showBottomGradient && overlayHelper.hasBottomOverlaysToFade()) {
-                    gradientBottomView.alpha = 1f
-                }
-                canShowOverlays = true
-            }
+        // What this mode asks for, described once and applied by both engines: the Compose layer,
+        // the View overlays and the gradients all take their numbers from the same plan. Seeding the
+        // Compose values in a block of their own is what once left SHOW_AFTER_DELAY hidden.
+        val plan = overlayVisibilityPlan(overlayVisibilityMode, overlayVisibleAlpha)
+        applyOverlayTarget(plan.start)
 
-            "ALWAYS_HIDDEN" -> {
-                // Hide overlays immediately, only show on user reveal
-                overlayHelper.getOverlaysToFade().forEach { it.alpha = 0f }
-                if (GeneralPrefs.showTopGradient && overlayHelper.hasTopOverlaysToFade() && !overlayHelper.hasTopPersistentOverlays()) {
-                    gradientTopView.alpha = 0f
-                }
-                if (GeneralPrefs.showBottomGradient && overlayHelper.hasBottomOverlaysToFade() &&
-                    !overlayHelper.hasBottomPersistentOverlays()
-                ) {
-                    gradientBottomView.alpha = 0f
-                }
-                canShowOverlays = true
-            }
+        if (plan.revealsWhileWaiting) {
+            canShowOverlays = true
+        }
 
-            "HIDE_AFTER_DELAY" -> {
-                // Show overlays, then hide after delay
-                overlayHelper.getOverlaysToFade().forEach { it.alpha = overlayVisibleAlpha }
-                if (GeneralPrefs.showTopGradient && overlayHelper.hasTopOverlaysToFade()) {
-                    gradientTopView.alpha = 1f
-                }
-                if (GeneralPrefs.showBottomGradient && overlayHelper.hasBottomOverlaysToFade()) {
-                    gradientBottomView.alpha = 1f
-                }
-                hideOverlays(overlayDelay)
-            }
-
-            "SHOW_AFTER_DELAY" -> {
-                // Hide overlays initially, show after delay, stay visible
-                overlayHelper.getOverlaysToFade().forEach { it.alpha = 0f }
-                if (GeneralPrefs.showTopGradient && overlayHelper.hasTopOverlaysToFade() && !overlayHelper.hasTopPersistentOverlays()) {
-                    gradientTopView.alpha = 0f
-                }
-                if (GeneralPrefs.showBottomGradient && overlayHelper.hasBottomOverlaysToFade() &&
-                    !overlayHelper.hasBottomPersistentOverlays()
-                ) {
-                    gradientBottomView.alpha = 0f
-                }
-                mainScope.launch {
-                    delay(overlayDelay.milliseconds)
-                    val overlaysToFade = overlayHelper.getOverlaysToFade()
-                    overlaysToFade.forEachIndexed { index, view ->
-                        val animator =
-                            view
-                                .animate()
-                                .alpha(overlayVisibleAlpha)
-                                .setStartDelay(0)
-                                .setDuration(overlayFadeIn)
-                        if (index == overlaysToFade.lastIndex) {
-                            animator.withEndAction { canShowOverlays = true }
-                        }
-                        animator.start()
+        plan.afterDelay?.let { target ->
+            // One scheduler for the delay: the View animators, the gradients and the Compose fade
+            // all start from here, rather than from a startDelay each. A zero-length gradient
+            // animator ignores its startDelay, which made the gradient jump ahead of the overlays.
+            overlayHideJob?.cancel()
+            if (overlayDelay <= 0L) {
+                animateOverlayTarget(target) { canShowOverlays = true }
+            } else {
+                overlayHideJob =
+                    mainScope.launch {
+                        delay(overlayDelay.milliseconds)
+                        overlayHideJob = null
+                        animateOverlayTarget(target) { canShowOverlays = true }
                     }
-                    if (GeneralPrefs.showTopGradient && overlayHelper.hasTopOverlaysToFade()) {
-                        gradientTopView
-                            .animate()
-                            .alpha(1f)
-                            .setStartDelay(0)
-                            .setDuration(overlayFadeIn)
-                            .start()
-                    }
-                    if (GeneralPrefs.showBottomGradient && overlayHelper.hasBottomOverlaysToFade()) {
-                        gradientBottomView
-                            .animate()
-                            .alpha(1f)
-                            .setStartDelay(0)
-                            .setDuration(overlayFadeIn)
-                            .start()
-                    }
-                }
             }
         }
 
@@ -679,6 +688,12 @@ class ScreenController(
 
         overlayHelper.findOverlay<MetadataOverlay>().forEach {
             it.isFadingOutMedia = true
+        }
+        // Same guard for the Compose metadata line, which has no View to flag. Only in Compose mode:
+        // the store emission re-renders the View overlays, and their updateLocationData clears the flag
+        // it has just been given.
+        if (useComposeOverlays) {
+            overlayStateStore.setFadingOutMedia(true)
         }
 
         if (currentMedia?.type == AerialMediaType.VIDEO) {
@@ -735,54 +750,23 @@ class ScreenController(
     }
 
     private fun showLoadingError() {
-        loadingText.text = resources.getString(R.string.loading_error)
-        loadingSpinner.visibility = View.GONE
+        setLoadingText(resources.getString(R.string.loading_error))
+        setLoadingSpinnerVisible(false)
     }
 
-    private fun hideOverlays(delay: Long = 0L) {
-        val overlaysToFade = overlayHelper.getOverlaysToFade()
-
-        if (overlaysToFade.isEmpty()) {
-            canShowOverlays = true
+    /** Hides both layers, optionally after [delayMillis], then lets a reveal through. */
+    private fun hideOverlays(delayMillis: Long = 0L) {
+        if (delayMillis <= 0L) {
+            animateOverlayTarget(hiddenOverlayTarget) { canShowOverlays = true }
             return
         }
-
-        overlayHelper.isHidden = true
-        setOverlayInstancesHidden(true)
-
-        overlaysToFade.forEachIndexed { index, view ->
-            val animator =
-                view
-                    .animate()
-                    .alpha(0f)
-                    .setStartDelay(delay)
-                    .setDuration(overlayFadeOut)
-
-            // Only set the end action on the last overlay
-            if (index == overlaysToFade.lastIndex) {
-                animator.withEndAction { canShowOverlays = true }
+        overlayHideJob?.cancel()
+        overlayHideJob =
+            mainScope.launch {
+                delay(delayMillis.milliseconds)
+                overlayHideJob = null
+                animateOverlayTarget(hiddenOverlayTarget) { canShowOverlays = true }
             }
-            animator.start()
-        }
-
-        // Fade out gradients if their corresponding region has fading overlays
-        // AND no persistent overlays (otherwise gradient should stay visible)
-        if (GeneralPrefs.showTopGradient && overlayHelper.hasTopOverlaysToFade() && !overlayHelper.hasTopPersistentOverlays()) {
-            gradientTopView
-                .animate()
-                .alpha(0f)
-                .setStartDelay(delay)
-                .setDuration(overlayFadeOut)
-                .start()
-        }
-        if (GeneralPrefs.showBottomGradient && overlayHelper.hasBottomOverlaysToFade() && !overlayHelper.hasBottomPersistentOverlays()) {
-            gradientBottomView
-                .animate()
-                .alpha(0f)
-                .setStartDelay(delay)
-                .setDuration(overlayFadeOut)
-                .start()
-        }
     }
 
     private fun setOverlayInstancesHidden(hidden: Boolean) {
@@ -799,7 +783,7 @@ class ScreenController(
 
     fun showOverlays() {
         // Only allow reveal when overlays can be hidden
-        if (overlayVisibilityMode == "ALWAYS_VISIBLE") return
+        if (overlayVisibilityMode == MODE_ALWAYS_VISIBLE) return
 
         // If blackout mode is on, exit
         if (blackOutMode) return
@@ -810,45 +794,16 @@ class ScreenController(
         // Are overlays already visible
         if (!canShowOverlays) return
 
-        val overlaysToFade = overlayHelper.getOverlaysToFade()
-
-        if (overlaysToFade.isEmpty()) return
-
         canShowOverlays = false
-        overlayHelper.isHidden = false
-        setOverlayInstancesHidden(false)
-
-        overlaysToFade.forEachIndexed { index, view ->
-            val animator =
-                view
-                    .animate()
-                    .alpha(overlayVisibleAlpha)
-                    .setStartDelay(0)
-                    .setDuration(overlayFadeIn)
-
-            // Only set the end action on the last overlay
-            if (index == overlaysToFade.lastIndex) {
-                animator.withEndAction { hideOverlays(overlayRevealTimeout * 1000) }
-            }
-            animator.start()
-        }
-
-        // Fade in gradients if their corresponding region has fading overlays
-        if (GeneralPrefs.showTopGradient && overlayHelper.hasTopOverlaysToFade()) {
-            gradientTopView
-                .animate()
-                .alpha(1f)
-                .setStartDelay(0)
-                .setDuration(overlayFadeIn)
-                .start()
-        }
-        if (GeneralPrefs.showBottomGradient && overlayHelper.hasBottomOverlaysToFade()) {
-            gradientBottomView
-                .animate()
-                .alpha(1f)
-                .setStartDelay(0)
-                .setDuration(overlayFadeIn)
-                .start()
+        // A reveal interrupts an auto-hide that has not run yet, including the one this mode
+        // scheduled while it was waiting to show. Leaving it in place would hide the layer the
+        // viewer has just asked to see.
+        overlayHideJob?.cancel()
+        overlayHideJob = null
+        animateOverlayTarget(visibleOverlayTarget(overlayVisibleAlpha)) {
+            // A revealed overlay goes again after the timeout, the manual equivalent of
+            // HIDE_AFTER_DELAY
+            hideOverlays(overlayRevealTimeout * 1000)
         }
     }
 
@@ -921,6 +876,8 @@ class ScreenController(
         musicPlayer?.pause()
         musicPlayer?.release()
         sleepTimerJob?.cancel()
+        overlayHideJob?.cancel()
+        overlaySettleJob?.cancel()
         scheduledBlackoutJob?.cancel()
         metadataJobs.values.forEach { it.cancel() }
         metadataJobs.clear()
@@ -983,7 +940,7 @@ class ScreenController(
         loadingView.setBackgroundColor(ColourHelper.colourFromString(GeneralPrefs.backgroundLoading))
         overlayView.visibility = View.VISIBLE
         progressBarView.visibility =
-            if (GeneralPrefs.progressBarLocation == ProgressBarLocation.DISABLED) View.GONE else View.VISIBLE
+            if (useComposeOverlays || progressBarLocation == ProgressBarLocation.DISABLED) View.GONE else View.VISIBLE
         brightnessView.visibility =
             if (GeneralPrefs.videoBrightness == "100") View.GONE else View.VISIBLE
         notificationContainer.visibility = View.VISIBLE
@@ -1210,6 +1167,17 @@ class ScreenController(
     override fun onVideoAlmostFinished() {
         // A video can still report a finish after the screen has moved on to a photo.
         if (!PlaybackCallbacks.videoEventAppliesTo(currentMedia?.type)) return
+
+        // A live stream that is the whole playlist has nothing to advance to, so fadeOutCurrentItem
+        // would only reload the same URL through a black screen.
+        val isSingleLiveItem =
+            this::playlist.isInitialized &&
+                PlaybackCallbacks.keepLiveItemOnScreen(currentMedia?.isLive == true, playlist.size)
+        if (isSingleLiveItem) {
+            Timber.i("Live stream is the only item in the playlist, leaving it playing")
+            return
+        }
+
         fadeOutCurrentItem()
     }
 
@@ -1375,13 +1343,326 @@ class ScreenController(
             overlay.render(state.message[overlay.type] ?: MessageOverlayState())
         }
 
-        progressBarView.render(state.progress)
+        // The Compose bar animates itself from state.progress; driving the View as well would
+        // animate a second, hidden bar.
+        if (!useComposeOverlays) {
+            progressBarView.render(state.progress)
+        }
+    }
+
+    private fun currentVideoPosition(): Long = if (this::videoPlayer.isInitialized) videoPlayer.currentPosition.toLong() else 0L
+
+    /** Puts both layers straight into [target]: the state a mode starts in, not a transition. */
+    private fun applyOverlayTarget(target: OverlayVisibilityTarget) {
+        overlaySettleJob?.cancel()
+        overlaySettleJob = null
+        overlayHelper.getOverlaysToFade().forEach { it.alpha = target.alpha }
+        setGradients(target, animate = false)
+        setComposeFadeAlpha(target.alpha, animate = false)
+    }
+
+    /**
+     * Moves both layers to [target] with the usual fade. Callers own the delay, so the View
+     * animators, the gradients and the Compose fade cannot start at different times.
+     *
+     * [onSettled] runs when the transition is over, which is straight away in Compose mode: the
+     * layer has no Views to animate.
+     */
+    private fun animateOverlayTarget(
+        target: OverlayVisibilityTarget,
+        onSettled: (() -> Unit)? = null,
+    ) {
+        overlaySettleJob?.cancel()
+        overlaySettleJob = null
+        val hiding = target.alpha <= 0f
+        overlayHelper.isHidden = hiding
+        setOverlayInstancesHidden(hiding)
+
+        val overlaysToFade = overlayHelper.getOverlaysToFade()
+        if (overlaysToFade.isEmpty()) {
+            // The View path has nothing to animate, but the Compose layer always does: settle
+            // after the fade, so a reveal cannot race a transition that is still running
+            // (SHOW_AFTER_DELAY) and the reveal timeout starts when the layer is actually visible.
+            if (useComposeOverlays) {
+                val fadeDuration = if (hiding) overlayFadeOut else overlayFadeIn
+                overlaySettleJob =
+                    mainScope.launch {
+                        delay(fadeDuration.milliseconds)
+                        overlaySettleJob = null
+                        onSettled?.invoke()
+                    }
+            } else {
+                onSettled?.invoke()
+            }
+        } else {
+            overlaysToFade.forEachIndexed { index, view ->
+                val animator =
+                    view
+                        .animate()
+                        .alpha(target.alpha)
+                        .setStartDelay(0)
+                        .setDuration(if (hiding) overlayFadeOut else overlayFadeIn)
+
+                // Only set the end action on the last overlay
+                if (index == overlaysToFade.lastIndex) {
+                    animator.withEndAction { onSettled?.invoke() }
+                }
+                animator.start()
+            }
+        }
+
+        setGradients(target, animate = true)
+        setComposeFadeAlpha(target.alpha, animate = true)
+    }
+
+    /**
+     * Applies [target]'s gradient to the rows that follow the overlays. Both engines are given the
+     * same number; what differs is only how a row is asked whether it should move at all.
+     */
+    private fun setGradients(
+        target: OverlayVisibilityTarget,
+        animate: Boolean,
+    ) {
+        if (useComposeOverlays) {
+            setComposeGradientAlpha(target.gradient, animate)
+            return
+        }
+
+        // A row is only managed when its overlays fade and none of them stay: a persistent overlay
+        // keeps the gradient it is backed by.
+        if (GeneralPrefs.showTopGradient && overlayHelper.hasTopOverlaysToFade() && !overlayHelper.hasTopPersistentOverlays()) {
+            applyGradientAlpha(gradientTopView, target.gradient, animate)
+        }
+        if (GeneralPrefs.showBottomGradient && overlayHelper.hasBottomOverlaysToFade() && !overlayHelper.hasBottomPersistentOverlays()) {
+            applyGradientAlpha(gradientBottomView, target.gradient, animate)
+        }
+    }
+
+    /**
+     * Sets the gradient alphas for the Compose overlay layer.
+     *
+     * The XML path asks OverlayHelper, which inspects the instantiated overlay Views to decide
+     * whether a row has anything to fade and whether anything stays visible. There are no such
+     * Views in Compose mode, so the same questions are answered from the slot preferences. A row
+     * is only managed when its overlays fade: with a persistent overlay the gradient has to stay,
+     * so it is left alone at whatever alpha it already had.
+     */
+    private fun setComposeGradientAlpha(
+        alpha: Float,
+        animate: Boolean,
+    ) {
+        // The same value the overlay layer is using, not the mutable field: the field is flipped
+        // after loadItem, while the Compose layer keeps the value it was given for the item.
+        val corners = overlayCorners(slotPrefs, composeAlternate.value)
+
+        if (GeneralPrefs.showTopGradient && shouldFadeRow(listOf(corners.topStart, corners.topEnd), fadeCorners)) {
+            applyGradientAlpha(gradientTopView, alpha, animate)
+        }
+
+        if (GeneralPrefs.showBottomGradient && shouldFadeRow(listOf(corners.bottomStart, corners.bottomEnd), fadeCorners)) {
+            applyGradientAlpha(gradientBottomView, alpha, animate)
+        }
+    }
+
+    private fun applyGradientAlpha(
+        view: View,
+        alpha: Float,
+        animate: Boolean,
+    ) {
+        if (!animate) {
+            view.animate().cancel()
+            view.alpha = alpha
+            return
+        }
+
+        view
+            .animate()
+            .alpha(alpha)
+            .setStartDelay(0)
+            .setDuration(if (alpha >= 1f) overlayFadeIn else overlayFadeOut)
+            .start()
+    }
+
+    /**
+     * Applies a playlist fetch status to the loading indicator.
+     *
+     * A named function rather than a body inlined into the MediaService callback, so the loading
+     * state can be driven from a unit test without running a fetch.
+     */
+    internal fun onLoadingStatus(status: LoadingStatus) {
+        setLoadingText(
+            when (status) {
+                LoadingStatus.RESUMING -> resources.getString(R.string.loading_resuming)
+                LoadingStatus.BUILDING -> resources.getString(R.string.loading_building)
+                LoadingStatus.LOADING -> resources.getString(R.string.loading_title)
+            },
+        )
+        setLoadingSpinnerVisible(true)
+    }
+
+    /** Whether the Compose loading indicator is showing. Used by the loading indicator test. */
+    internal val composeLoadingIndicatorVisible: Boolean
+        get() = composeLoadingSpinner.value
+
+    /** The alpha the Compose overlay layer is fading towards, for the fade/reveal tests. */
+    internal val fadingOutMedia: Boolean
+        get() = overlayStateStore.uiState.value.fadingOutMedia
+
+    internal val composeFade: Float
+        get() = composeFadeAlpha.value
+
+    /** Whether a user reveal is currently accepted, for the auto-hide/reveal tests. */
+    internal val canRevealOverlays: Boolean
+        get() = canShowOverlays
+
+    private fun setLoadingText(text: String) {
+        if (!useComposeOverlays) {
+            loadingText.text = text
+        }
+        composeLoadingText.value = text
+    }
+
+    private fun setLoadingSpinnerVisible(visible: Boolean) {
+        // installComposeLoading() hides the XML spinner and label, and the Compose indicator
+        // replaces them. Re-showing the View here would draw a second spinner beside it.
+        if (!useComposeOverlays) {
+            loadingSpinner.visibility = if (visible) View.VISIBLE else View.GONE
+        }
+        composeLoadingSpinner.value = visible
+    }
+
+    /**
+     * The Compose counterpart of loading_view.xml's spinner and status text.
+     *
+     * Added inside the existing loading_container so its visibility, margins and fade out keep
+     * working unchanged: the View animations still drive the parent, and the Compose content goes
+     * with it.
+     */
+    private fun installComposeLoading() {
+        loadingSpinner.visibility = View.GONE
+        loadingText.visibility = View.GONE
+
+        val sizeSp = GeneralPrefs.loadingTextSize.toFloat()
+        val weight = GeneralPrefs.loadingTextWeight
+        val composeView =
+            ComposeView(context).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+                layoutParams =
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    )
+                setContent {
+                    val text by composeLoadingText.collectAsStateWithLifecycle()
+                    val spinner by composeLoadingSpinner.collectAsStateWithLifecycle()
+
+                    AerialTheme {
+                        LoadingIndicator(
+                            text = text,
+                            spinnerVisible = spinner,
+                            sizeSp = sizeSp,
+                            weight = weight,
+                        )
+                    }
+                }
+            }
+
+        (loadingContainer as? ViewGroup)?.addView(composeView)
+    }
+
+    /**
+     * Hosts the Compose overlay layer inside overlay_view.
+     *
+     * Not at the root of aerial_activity: a FrameLayout draws children in order, so appending it
+     * there would put the overlays above the brightness dimmer and above the notification toasts.
+     * Living under overlayView also means blackout mode hides them, as it hides the XML overlays.
+     */
+    private fun installComposeOverlays() {
+        val composeView =
+            ComposeView(context).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+                layoutParams =
+                    ConstraintLayout
+                        .LayoutParams(
+                            ConstraintLayout.LayoutParams.MATCH_CONSTRAINT,
+                            ConstraintLayout.LayoutParams.MATCH_CONSTRAINT,
+                        ).apply {
+                            topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+                            bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+                            startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+                            endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+                        }
+                setContent {
+                    val state by overlayStateStore.uiState.collectAsStateWithLifecycle()
+                    val alternatePosition by composeAlternate.collectAsStateWithLifecycle()
+                    val fade by composeFadeAlpha.collectAsStateWithLifecycle()
+                    val animateFade by composeFadeAnimate.collectAsStateWithLifecycle()
+
+                    AerialTheme {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            ScreensaverOverlays(
+                                state = state,
+                                slots = slotPrefs,
+                                alternate = alternatePosition,
+                                visibleAlpha = overlayVisibleAlpha,
+                                videoPosition = ::currentVideoPosition,
+                                fadeAlpha = fade,
+                                animateFade = animateFade,
+                                fadeInDurationMillis = overlayFadeIn.toInt(),
+                                fadeOutDurationMillis = overlayFadeOut.toInt(),
+                                fadeCorners = fadeCorners,
+                            )
+
+                            // Outside ScreensaverOverlays so the bar tracks playback rather than
+                            // the overlay fade, and hidden with the layer during blackout.
+                            ProgressBarOverlay(
+                                state = state.progress,
+                                location = progressBarLocation,
+                                opacity = progressBarOpacity,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .align(
+                                            if (progressBarLocation == ProgressBarLocation.TOP) {
+                                                Alignment.TopCenter
+                                            } else {
+                                                Alignment.BottomCenter
+                                            },
+                                        ),
+                            )
+                        }
+                    }
+                }
+            }
+
+        overlayViewBinding.layout.addView(composeView)
+
+        // The Compose layer replaces the four XML corners. The gradients stay Views so their own
+        // fade behaviour keeps working while the overlays move to Compose.
+        with(overlayViewBinding) {
+            flowTopLeft.visibility = View.GONE
+            flowTopRight.visibility = View.GONE
+            flowBottomLeft.visibility = View.GONE
+            flowBottomRight.visibility = View.GONE
+        }
+    }
+
+    private fun setComposeFadeAlpha(
+        alpha: Float,
+        animate: Boolean,
+    ) {
+        if (!useComposeOverlays) return
+        composeFadeAlpha.value = alpha
+        composeFadeAnimate.value = animate
     }
 
     companion object {
         const val LOADING_FADE_OUT: Long = 300 // Fade out loading text
-        const val LOADING_DELAY: Long = 400 // Delay before fading out loading view
+        const val LOADING_DELAY: Long = 300 // Delay before fading out loading view
         const val ERROR_DELAY: Long = 1000 // Delay before loading next item, after error
-        const val CACHE_RESUME_DELAY: Long = 1000 // Delay before starting playback when restoring from cache
+        const val CACHE_RESUME_DELAY: Long = 300 // Delay before starting playback when restoring from cache
+
+        private val MESSAGE_OVERLAYS =
+            setOf(OverlayType.MESSAGE1, OverlayType.MESSAGE2, OverlayType.MESSAGE3, OverlayType.MESSAGE4)
     }
 }

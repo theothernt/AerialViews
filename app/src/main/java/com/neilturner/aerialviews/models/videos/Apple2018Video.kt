@@ -18,8 +18,9 @@ class Apple2018Video : AbstractVideo() {
                 VideoQuality.VIDEO_4K_HDR -> video4khdr
                 else -> video1080h264
             }.toString()
-        // Apple seems to be using an invalid certificate
-        return url.replace("https://", "http://").toUri()
+        // Apple's CDN chain is anchored at Apple Root CA, which is not publicly trusted, so the
+        // app trusts it for this one domain in res/xml/network_security_config.xml.
+        return url.toUri()
     }
 
     override fun allUrls(): List<String> {

@@ -1,6 +1,7 @@
 package com.neilturner.aerialviews.ui.core
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.AttributeSet
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
@@ -26,6 +27,7 @@ import com.neilturner.aerialviews.ui.helpers.VolumeHelper
 import com.neilturner.aerialviews.utils.DreamTiming
 import com.neilturner.aerialviews.utils.FirebaseHelper
 import com.neilturner.aerialviews.utils.PlaybackTiming
+import com.neilturner.aerialviews.utils.StallTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -58,6 +60,10 @@ class VideoPlayerView
                 listener?.onVideoError()
             }
         private val refreshRateHelper by lazy { RefreshRateHelper(context) }
+        private val stallTracker = StallTracker()
+        private var stallWatchdogActive = false
+        private var lastStallSampleAt = 0L
+        private val stallCheckRunnable = Runnable { checkForStall() }
         private val mainScope = CoroutineScope(Dispatchers.Main + Job())
         private var isDestroyed = false
         private var canChangePlaybackSpeed = true
@@ -118,6 +124,7 @@ class VideoPlayerView
             removeCallbacks(almostFinishedRunnable)
             removeCallbacks(canChangePlaybackSpeedRunnable)
             removeCallbacks(onErrorRunnable)
+            stopStallWatchdog()
             // Clear listener
             listener = null
             currentMedia = null
@@ -127,8 +134,10 @@ class VideoPlayerView
         fun setVideo(media: AerialMedia) {
             // A pending finish timer belongs to the previous video, not this one.
             removeCallbacks(almostFinishedRunnable)
+            stopStallWatchdog()
             state = VideoState() // Reset params for each video
             state.type = media.source
+            state.isLive = media.isLive
             currentMedia = media
             separateAudioFailed = false
             cancelVolumeFade()
@@ -228,6 +237,7 @@ class VideoPlayerView
 
         fun start() {
             exoPlayer.playWhenReady = true
+            startStallWatchdog()
         }
 
         fun pause() {
@@ -235,6 +245,7 @@ class VideoPlayerView
             exoPlayer.playWhenReady = false
             pausedTimestamp = System.currentTimeMillis()
             removeCallbacks(almostFinishedRunnable)
+            stopStallWatchdog()
         }
 
         fun resume() {
@@ -252,11 +263,13 @@ class VideoPlayerView
          */
         fun suspendPlayback() {
             removeCallbacks(almostFinishedRunnable)
+            stopStallWatchdog()
             exoPlayer.playWhenReady = false
         }
 
         fun stop() {
             removeCallbacks(almostFinishedRunnable)
+            stopStallWatchdog()
             exoPlayer.stop()
         }
 
@@ -276,7 +289,11 @@ class VideoPlayerView
 
                 Player.STATE_ENDED -> {
                     Timber.i("Playback ended...")
-                    if (player?.repeatMode == Player.REPEAT_MODE_OFF) {
+                    if (isLiveStream) {
+                        // A live stream that reports an end (eg. its window closed) must not be
+                        // swapped out like a clip: reloading is what shows the black flash.
+                        Timber.i("Live stream ended, not treating it as the end of the item")
+                    } else if (player?.repeatMode == Player.REPEAT_MODE_OFF) {
                         listener?.onVideoAlmostFinished()
                     }
                 }
@@ -378,6 +395,7 @@ class VideoPlayerView
         override fun onPlayerError(error: PlaybackException) {
             super.onPlayerError(error)
             removeCallbacks(almostFinishedRunnable)
+            stopStallWatchdog()
 
             if (retryWithoutSeparateAudio()) return
 
@@ -545,18 +563,32 @@ class VideoPlayerView
             volumeHelper.cancel()
         }
 
+        /**
+         * A live stream has no end to schedule, and cutting it off mid-play is what fades the
+         * screen to black and reloads the same URL. RTSP is included for the same reason.
+         */
+        private val isLiveStream: Boolean
+            get() = state.isLive || state.type == AerialMediaSource.RTSP || exoPlayer.isCurrentMediaItemLive
+
         private fun setupAlmostFinishedRunnable() {
             removeCallbacks(almostFinishedRunnable)
 
-            if (state.startPosition <= 0 && state.endPosition <= 0 && state.type != AerialMediaSource.RTSP) {
-                if (GeneralPrefs.loopUntilSkipped) {
-                    Timber.i("The video will only finish when skipped manually")
+            // Nothing to count down when there is no end position: a live stream would be cut off
+            // mid-play, and media that reported no duration never had a reliable length to trust.
+            // Either way the item is left playing, and STATE_ENDED advances it if the media ends.
+            if (state.endPosition <= state.startPosition) {
+                if (isLiveStream) {
+                    Timber.i("Live stream, so no finish timer is scheduled")
                 } else {
-                    postDelayed(almostFinishedRunnable, 2 * 1000)
-                    if (progressBar) GlobalBus.post(ProgressBarEvent(ProgressState.RESET))
+                    Timber.i("No known end position, so no finish timer is scheduled")
                 }
+                // With no finish timer, a frozen position is the only thing that can end the item.
+                startStallWatchdog()
                 return
             }
+
+            // A known end is handled by the finish timer below, so progress is already expected.
+            stopStallWatchdog()
 
             // Adjust the duration based on the playback speed
             // Take into account the current player position, speed changes, fade in/out
@@ -597,12 +629,55 @@ class VideoPlayerView
 
             if (GeneralPrefs.loopUntilSkipped) {
                 Timber.i("Looping until skipped, so no finish timer is scheduled")
-            } else if (state.type == AerialMediaSource.RTSP && state.endPosition == 0L) {
-                Timber.i("The video will only finish when skipped manually")
             } else {
                 Timber.i("Video will finish in: ${delay.milliseconds}")
                 postDelayed(almostFinishedRunnable, delay)
             }
+        }
+
+        /**
+         * Watches for playback that stops advancing while it is supposed to be playing, so an item
+         * with no end position (live or unknown length) cannot sit on screen forever.
+         */
+        private fun startStallWatchdog() {
+            if (stallWatchdogActive || isDestroyed) return
+            stallWatchdogActive = true
+            stallTracker.reset()
+            lastStallSampleAt = SystemClock.elapsedRealtime()
+            postDelayed(stallCheckRunnable, StallTracker.SAMPLE_INTERVAL_MS)
+        }
+
+        private fun stopStallWatchdog() {
+            stallWatchdogActive = false
+            stallTracker.reset()
+            removeCallbacks(stallCheckRunnable)
+        }
+
+        private fun checkForStall() {
+            if (!stallWatchdogActive || isDestroyed) return
+
+            val playbackState = exoPlayer.playbackState
+            if (!exoPlayer.playWhenReady || playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
+                // Nothing is meant to be playing, so there is no progress to expect.
+                stopStallWatchdog()
+                return
+            }
+
+            val now = SystemClock.elapsedRealtime()
+            val stalled = stallTracker.sample(exoPlayer.currentPosition, now - lastStallSampleAt)
+            lastStallSampleAt = now
+
+            if (stalled) {
+                Timber.w(
+                    "Playback has not advanced for ${StallTracker.DEFAULT_TIMEOUT_MS}ms, " +
+                        "treating the item as stalled",
+                )
+                stopStallWatchdog()
+                post(onErrorRunnable)
+                return
+            }
+
+            postDelayed(stallCheckRunnable, StallTracker.SAMPLE_INTERVAL_MS)
         }
 
         /** Re-evaluates the finish timer, for example after the loop-until-skipped toggle changes. */
@@ -633,6 +708,7 @@ class VideoPlayerView
 data class VideoState(
     var ready: Boolean = false,
     var type: AerialMediaSource = AerialMediaSource.UNKNOWN,
+    var isLive: Boolean = false,
     var prepared: Boolean = false,
     var loopCount: Int = 0,
     var startPosition: Long = 0L,

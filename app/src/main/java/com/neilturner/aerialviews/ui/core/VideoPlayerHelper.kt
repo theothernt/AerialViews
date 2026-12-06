@@ -9,9 +9,11 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
@@ -208,7 +210,7 @@ object VideoPlayerHelper {
     ): MediaSource {
         val silence =
             ProgressiveMediaSource
-                .Factory(DefaultDataSource.Factory(context))
+                .Factory(defaultDataSourceFactory(context))
                 .createMediaSource(
                     MediaItem.fromUri(
                         Uri
@@ -237,6 +239,12 @@ object VideoPlayerHelper {
         AerialMediaSource.SAMBA -> {
             ProgressiveMediaSource
                 .Factory(SambaDataSourceFactory())
+                .createMediaSource(mediaItem)
+        }
+
+        AerialMediaSource.HLS -> {
+            HlsMediaSource
+                .Factory(defaultDataSourceFactory(context))
                 .createMediaSource(mediaItem)
         }
 
@@ -270,12 +278,22 @@ object VideoPlayerHelper {
         }
 
         else -> {
-            val dataSourceFactory = DefaultDataSource.Factory(context)
+            val dataSourceFactory = defaultDataSourceFactory(context)
             ProgressiveMediaSource
                 .Factory(dataSourceFactory)
                 .createMediaSource(mediaItem)
         }
     }
+
+    // Media3 refuses a redirect that changes protocol by default, so an http URL that a CDN answers
+    // with a redirect to https fails as a "Source error" carrying the redirect's status code.
+    // Allowing the cross-protocol hop lets those play instead of failing.
+    @OptIn(UnstableApi::class)
+    private fun defaultDataSourceFactory(context: Context): DefaultDataSource.Factory =
+        DefaultDataSource.Factory(
+            context,
+            DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true),
+        )
 
     fun calculatePlaybackParameters(
         player: ExoPlayer,
@@ -285,6 +303,13 @@ object VideoPlayerHelper {
         val maxVideoLength = prefs.maxVideoLength.toLong() * 1000
         val isLengthLimited = maxVideoLength >= TEN_SECONDS
         val isShortVideo = player.duration in 1..<maxVideoLength
+
+        if (type == AerialMediaSource.HLS) {
+            // An HLS live playlist reports the length of its current window as the duration, which
+            // would otherwise be treated as the end of the item and cut the stream off.
+            Timber.i("HLS streams have no fixed length, so no end position is used")
+            return Pair(0, 0)
+        }
 
         if (type == AerialMediaSource.RTSP) {
             Timber.i("Calculating RTSP stream length...")

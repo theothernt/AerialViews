@@ -301,30 +301,6 @@
   <string name="countdown_error">Ошибка</string>
   <string name="countdown_invalid_time_format">Неверный формат времени</string>
   <string name="countdown_time_is_up">Время истекло!</string>
-  <plurals name="countdown_unit_days">
-    <item quantity="one">д</item>
-    <item quantity="few">д</item>
-    <item quantity="many">д</item>
-    <item quantity="other">д</item>
-  </plurals>
-  <plurals name="countdown_unit_hours">
-    <item quantity="one">ч</item>
-    <item quantity="few">ч</item>
-    <item quantity="many">ч</item>
-    <item quantity="other">ч</item>
-  </plurals>
-  <plurals name="countdown_unit_minutes">
-    <item quantity="one">м</item>
-    <item quantity="few">м</item>
-    <item quantity="many">м</item>
-    <item quantity="other">м</item>
-  </plurals>
-  <plurals name="countdown_unit_seconds">
-    <item quantity="one">с</item>
-    <item quantity="few">с</item>
-    <item quantity="many">с</item>
-    <item quantity="other">с</item>
-  </plurals>
   <string name="custom_media_enabled">Используйте пользовательские каналы</string>
   <string name="custom_media_feeds_notice">Добавьте URL-адреса для пакетов расширения Jetson Creative, пользовательских каналов (entries.json) и потоков RTSP</string>
   <string name="custom_media_urls_invalid">Один или несколько URL-адресов недействительны</string>

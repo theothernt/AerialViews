@@ -9,7 +9,7 @@ package com.neilturner.aerialviews.services
  */
 object PlaylistSettingsHash {
     /** Bump when the meaning or layout of the cached list changes. */
-    const val CACHE_FORMAT_VERSION = 2
+    const val CACHE_FORMAT_VERSION = 3
 
     data class Settings(
         val removeDuplicates: Boolean,

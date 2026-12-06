@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "com.neilturner.aerialviews.microbenchmark"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         minSdk = 24
@@ -23,7 +27,7 @@ android {
     testBuildType = "release"
     buildTypes {
         debug {
-            // Since isDebuggable can"t be modified by gradle for library modules,
+            // Since isDebuggable can't be modified by Gradle for library modules,
             // it must be done in a manifest - see src/androidTest/AndroidManifest.xml
         }
         release {
@@ -32,7 +36,7 @@ android {
     }
 
     kotlin {
-        jvmToolchain(21)
+        jvmToolchain(25)
     }
 }
 

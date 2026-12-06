@@ -9,7 +9,11 @@ plugins {
 
 android {
     namespace = "com.neilturner.aerialviews.baselineprofile"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         minSdk = 28
@@ -26,7 +30,7 @@ android {
     }
 
     kotlin {
-        jvmToolchain(21)
+        jvmToolchain(25)
     }
 
     targetProjectPath = ":app"

@@ -301,30 +301,6 @@
   <string name="countdown_error">שגיאה</string>
   <string name="countdown_invalid_time_format">פורמט זמן לא חוקי</string>
   <string name="countdown_time_is_up">נגמר הזמן!</string>
-  <plurals name="countdown_unit_days">
-    <item quantity="one">%1$d ימים</item>
-    <item quantity="two">%1$d ימים</item>
-    <item quantity="many">%1$d ימים</item>
-    <item quantity="other">%1$d ימים</item>
-  </plurals>
-  <plurals name="countdown_unit_hours">
-    <item quantity="one">%1$d שעות</item>
-    <item quantity="two">%1$d שעות</item>
-    <item quantity="many">%1$d שעות</item>
-    <item quantity="other">%1$d שעות</item>
-  </plurals>
-  <plurals name="countdown_unit_minutes">
-    <item quantity="one">%1$d דקות</item>
-    <item quantity="two">%1$d דקות</item>
-    <item quantity="many">%1$d דקות</item>
-    <item quantity="other">%1$d דקות</item>
-  </plurals>
-  <plurals name="countdown_unit_seconds">
-    <item quantity="one">%1$d שניות</item>
-    <item quantity="two">%1$d שניות</item>
-    <item quantity="many">%1$d שניות</item>
-    <item quantity="other">%1$d שניות</item>
-  </plurals>
   <string name="custom_media_enabled">השתמש בהזנות מותאמות אישית</string>
   <string name="custom_media_feeds_notice">הוסף כתובות URL עבור חבילות הרחבה של ג׳טסון קריאטיב, פידים מותאמים אישית (entries.json) וזרמי RTSP</string>
   <string name="custom_media_urls_invalid">כתובת URL אחת או יותר אינן חוקיות</string>

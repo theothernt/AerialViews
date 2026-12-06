@@ -301,22 +301,6 @@
   <string name="countdown_error">Erreur</string>
   <string name="countdown_invalid_time_format">Format d\'heure invalide</string>
   <string name="countdown_time_is_up">Le temps est écoulé !</string>
-  <plurals name="countdown_unit_days">
-    <item quantity="one">%1$dd</item>
-    <item quantity="other">%1$dd</item>
-  </plurals>
-  <plurals name="countdown_unit_hours">
-    <item quantity="one">%1$dh</item>
-    <item quantity="other">%1$dh</item>
-  </plurals>
-  <plurals name="countdown_unit_minutes">
-    <item quantity="one">%1$dm</item>
-    <item quantity="other">%1$dm</item>
-  </plurals>
-  <plurals name="countdown_unit_seconds">
-    <item quantity="one">%1$ds</item>
-    <item quantity="other">%1$ds</item>
-  </plurals>
   <string name="custom_media_enabled">Utiliser des flux personnalisés</string>
   <string name="custom_media_feeds_notice">Ajoutez les URL des modules d\'extension Jetson Creative, des flux personnalisés (entries.json) et des flux RTSP.</string>
   <string name="custom_media_urls_invalid">Une ou plusieurs URL sont invalides</string>
