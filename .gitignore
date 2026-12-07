@@ -20,6 +20,10 @@ out/
 .gradle/
 build/
 
+# R8/Crashlytics mapping files written next to the module instead of under build/
+app/*/release/mapping.txt
+app/*/debug/mapping.txt
+
 # Local configuration file (sdk path, etc)
 local.properties
 secrets.properties
