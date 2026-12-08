@@ -59,6 +59,20 @@
 # valueOf() when the SMB config is built.
 -keep enum com.hierynomus.mssmb2.SMB2Dialect { *; }
 
+# smbj's event bus is mbassador, which discovers @Handler methods by scanning
+# annotations reflectively and instantiates the invocation class reflectively.
+# R8 cannot see either lookup: it removes the private handler, so
+# SessionLoggedOff is never delivered and the session stays in the connection's
+# table. Closing the client then logs off an already logged off session: the
+# server answers STATUS_USER_SESSION_DELETED, the reply's signature does not
+# verify, and the close blocks for the full 30s transact timeout - one stall per
+# image, which looks like the screensaver hanging. Keep both the handlers and
+# the reflectively constructed dispatch classes.
+-keepclassmembers class com.hierynomus.smbj.** {
+    @net.engio.mbassy.listener.Handler <methods>;
+}
+-keep class net.engio.mbassy.dispatch.** { *; }
+
 # Room
 # Room resolves the generated implementation class by name using reflection, and
 # the entity field names are used as the database column names.
