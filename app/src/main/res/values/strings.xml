@@ -21,6 +21,8 @@
     <string name="button_import">Import</string>
     <string name="button_export">Export</string>
     <string name="button_search">Search</string>
+    <string name="button_download">Download</string>
+    <string name="button_later">Later</string>
 
     <!-- Dialog -->
     <string name="dialog_no_results_title">No Results</string>
@@ -999,5 +1001,28 @@
     <!-- Main / Settings / About -->
     <string name="about_version_title">Version</string>
     <string name="about_date_title">Build Date</string>
+
+    <string name="about_check_for_updates_title">Check for updates</string>
+    <string name="about_check_for_updates_summary">Check GitHub for a newer version</string>
+    <string name="about_update_prereleases_title">Include pre-releases</string>
+    <string name="about_update_prereleases_summary">Offer beta and pre-release versions</string>
+
+    <string name="update_summary_available">Update available: %1$s</string>
+    <string name="update_summary_last_checked">Last checked: %1$s</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">Aerial Views is up to date</string>
+    <string name="update_check_throttled">Checked recently, please try again later</string>
+    <string name="update_offline">No internet connection</string>
+    <string name="update_check_failed_title">Check for updates</string>
+    <string name="update_check_failed_message">GitHub could not be reached, please try again later</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">Version %1$s is available, you have %2$s.\n\nDownload and install it now?</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_downloading_progress">Downloading update… %1$d%%</string>
+    <string name="update_error_title">Update failed</string>
+    <string name="update_error_message">The update could not be downloaded or verified. %1$s</string>
+    <string name="update_install_failed">The installer could not be started.</string>
+    <string name="update_unknown_sources_title">Allow installation</string>
+    <string name="update_unknown_sources_message">Aerial Views needs permission to install apps. Enable \"Install unknown apps\" for Aerial Views, then check for updates again.</string>
 
 </resources>

@@ -51,6 +51,8 @@ android {
         val openWeather = keyProps.getProperty("openWeatherDebug", "")
         buildConfigField("String", "OPEN_WEATHER", "\"$openWeather\"")
         buildConfigField("String", "BUILD_TIME", "\"${System.currentTimeMillis()}\"")
+        // Only the GitHub build may update itself; the store flavors must not ship the code.
+        buildConfigField("boolean", "UPDATES_ENABLED", "false")
     }
 
     compileOptions {
@@ -153,6 +155,7 @@ android {
         create("github") {
             signingConfig = signingConfigs.getByName("legacy")
             dimension = "version"
+            buildConfigField("boolean", "UPDATES_ENABLED", "true")
         }
         create("beta") {
             signingConfig = signingConfigs.getByName("legacy")
