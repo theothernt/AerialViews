@@ -89,7 +89,15 @@ class UpdateDownloader(
     fun hasEnoughSpace(
         directory: File,
         requiredBytes: Long,
-    ): Boolean = availableBytes(directory) >= requiredBytes * 2
+    ): Boolean =
+        try {
+            availableBytes(directory) >= requiredBytes * 2
+        } catch (ex: Exception) {
+            // StatFs throws when the path is missing or unreadable, and the cache directory can be
+            // evicted underneath us. Unknown free space must not block or crash the update.
+            Timber.w(ex, "Unable to read free space for ${directory.absolutePath}")
+            true
+        }
 
     companion object {
         private const val BUFFER_SIZE = 8 * 1024

@@ -78,6 +78,10 @@ object UpdateController {
         onProgress: suspend (bytesRead: Long, totalBytes: Long) -> Unit = { _, _ -> },
     ): Result<File> {
         val directory = updatesDirectory(context)
+        if (!directory.exists() && !directory.mkdirs()) {
+            return Result.failure(IOException("Unable to create ${directory.absolutePath}"))
+        }
+
         val target = File(directory, "aerial-views-${candidate.versionName}.apk")
         val downloader = UpdateDownloader()
 

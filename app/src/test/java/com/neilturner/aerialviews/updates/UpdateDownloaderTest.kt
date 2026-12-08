@@ -128,5 +128,12 @@ internal class UpdateDownloaderTest {
         assertFalse(small.hasEnoughSpace(directory, 60L))
     }
 
+    @Test
+    fun `an unreadable path does not block or crash the update`() {
+        val broken = UpdateDownloader(client = OkHttpClient(), availableBytes = { throw IllegalArgumentException("Invalid path") })
+
+        assertTrue(broken.hasEnoughSpace(File(directory, "missing"), 1024L))
+    }
+
     private fun partialFile(target: File) = File(target.parentFile, "${target.name}.part")
 }
