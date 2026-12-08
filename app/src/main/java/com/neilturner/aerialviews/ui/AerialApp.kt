@@ -13,12 +13,14 @@ import com.neilturner.aerialviews.models.prefs.GeneralPrefs
 import com.neilturner.aerialviews.ui.helpers.DeviceHelper
 import com.neilturner.aerialviews.utils.DreamTiming
 import com.neilturner.aerialviews.utils.LogcatCapture
+import com.neilturner.aerialviews.utils.PlatformCrashGuard
 import timber.log.Timber
 
 class AerialApp : Application() {
     override fun onCreate() {
         DreamTiming.mark("app.create")
         super.onCreate()
+        PlatformCrashGuard.install()
         configureLogging()
 
         if (GeneralPrefs.enableLogCapture) {
