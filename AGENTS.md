@@ -34,6 +34,14 @@ Instructions for AI coding agents working on the Aerial Views project.
 ```
 Run unit tests first — they fail fast on compile errors. Release builds are signed from `signing/release.properties` and `signing/legacy.properties` (plus `signing/signing.keystore`), resolved from the repo root and gitignored; if those files are absent the APK/AAB is unsigned, so rely on CI for signed release packaging.
 
+That loop builds only the **debug** variant, which is unminified: it cannot catch R8 breakage. If a change touches reflection, annotation scanning, an event bus, serialization, a third-party SDK, or adds/removes a dependency, also build and smoke-test `betaRelease`:
+
+```sh
+./gradlew :app:assembleBetaRelease -PtestConfig=true
+```
+
+Install it and drive it with the runtime test-config harness described in [`docs/testing/README.md`](docs/testing/README.md) — one config file per provider, applied by broadcast to `TestConfigReceiver`. Reflection-only failures surface as missing-class/handler errors and unexplained timeouts in minified builds while the debug build looks perfect.
+
 ## Testing
 - JVM unit tests live in `app/src/test`. Framework: JUnit 5 (Jupiter) via `de.mannodermaus.android-junit5`, MockK for mocks, `kotlinx-coroutines-test` for coroutines.
 - Task naming follows `<Flavor><BuildType>` (same pattern as CI's `testGithubReleaseUnitTest`): `testBetaDebugUnitTest`, `testBetaReleaseUnitTest`.

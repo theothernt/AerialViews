@@ -69,9 +69,9 @@ object GeneralPrefs : KotprefModel() {
     var weatherLine2Size by stringPref("18", "weather_line2_size")
     var weatherLine2Weight by stringPref("300", "weather_line2_weight")
 
-    //var weatherWind by stringPref("", "weather_wind")
-    //var weatherWindUnits by nullableEnumValuePref(WindSpeedUnit.METERS, "weather_temperature_units")
-    //var weatherHumidity by stringPref("", "weather_humidity")
+    // var weatherWind by stringPref("", "weather_wind")
+    // var weatherWindUnits by nullableEnumValuePref(WindSpeedUnit.METERS, "weather_temperature_units")
+    // var weatherHumidity by stringPref("", "weather_humidity")
 
     // Metadata
     var overlayMetadata1Videos by stringPref("POI", "overlay_metadata1_videos")
