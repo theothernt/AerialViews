@@ -23,8 +23,8 @@ object UpdatePrompt {
     private val prompted = AtomicBoolean(false)
 
     /**
-     * Automatic checks prompt at most once per process, and only while the settings UI is open -
-     * a screensaver must never be interrupted by a dialog.
+     * Automatic checks notify at most once per process, and only while the settings UI is open -
+     * a screensaver must never be interrupted. Only a manual check offers the download dialog.
      */
     suspend fun check(
         context: Context,
@@ -41,10 +41,17 @@ object UpdatePrompt {
 
         when (outcome) {
             is UpdateCheckOutcome.Available -> {
-                offer(context, outcome.candidate)
+                if (manual) {
+                    offer(context, outcome.candidate)
+                } else {
+                    ToastHelper.show(
+                        context,
+                        context.getString(R.string.update_available_toast, outcome.candidate.versionName),
+                    )
+                }
             }
 
-            is UpdateCheckOutcome.UpToDate, is UpdateCheckOutcome.Dismissed -> {
+            is UpdateCheckOutcome.UpToDate, is UpdateCheckOutcome.Snoozed -> {
                 if (manual) ToastHelper.show(context, R.string.update_up_to_date)
             }
 
@@ -74,7 +81,7 @@ object UpdatePrompt {
     ) {
         val confirmed = withContext(Dispatchers.Main) { confirm(context, candidate.versionName) }
         if (!confirmed) {
-            UpdateController.dismiss(candidate.versionName)
+            UpdateController.snooze(candidate.versionName)
             return
         }
         downloadAndInstall(context, candidate)
@@ -91,7 +98,7 @@ object UpdatePrompt {
                     .setTitle(R.string.update_available_title)
                     .setMessage(
                         context.getString(R.string.update_available_message, versionName, BuildConfig.VERSION_NAME),
-                    ).setNegativeButton(R.string.button_later) { _, _ ->
+                    ).setNegativeButton(R.string.update_remind_later) { _, _ ->
                         if (continuation.isActive) continuation.resume(false)
                     }.setPositiveButton(R.string.button_download) { _, _ ->
                         if (continuation.isActive) continuation.resume(true)

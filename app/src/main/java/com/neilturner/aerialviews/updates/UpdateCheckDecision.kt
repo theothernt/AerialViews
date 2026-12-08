@@ -16,7 +16,7 @@ sealed interface UpdateDecision {
 
     data object UpToDate : UpdateDecision
 
-    data object Dismissed : UpdateDecision
+    data object Snoozed : UpdateDecision
 
     data object Unavailable : UpdateDecision
 }
@@ -26,7 +26,7 @@ object UpdateCheckDecision {
         installedVersion: SemanticVersion?,
         releases: List<GithubRelease>,
         allowPreReleases: Boolean,
-        dismissedVersion: String,
+        snoozedVersion: String,
     ): UpdateDecision {
         if (installedVersion == null) return UpdateDecision.Unavailable
 
@@ -36,7 +36,7 @@ object UpdateCheckDecision {
 
         val releaseVersion = SemanticVersion.parse(release.tagName) ?: return UpdateDecision.Unavailable
         if (releaseVersion <= installedVersion) return UpdateDecision.UpToDate
-        if (release.tagName == dismissedVersion) return UpdateDecision.Dismissed
+        if (release.tagName == snoozedVersion) return UpdateDecision.Snoozed
 
         val asset = UpdateRepository.assetFor(release) ?: return UpdateDecision.Unavailable
         // A mis-uploaded asset must never be offered, so the filename has to agree with the tag

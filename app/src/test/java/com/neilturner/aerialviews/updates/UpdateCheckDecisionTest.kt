@@ -69,8 +69,8 @@ internal class UpdateCheckDecisionTest {
     }
 
     @Test
-    fun `a dismissed version is not offered again`() {
-        assertEquals(UpdateDecision.Dismissed, decide(listOf(release()), dismissedVersion = "1.9.2"))
+    fun `a snoozed version is not offered again`() {
+        assertEquals(UpdateDecision.Snoozed, decide(listOf(release()), snoozedVersion = "1.9.2"))
     }
 
     @Test
@@ -112,11 +112,11 @@ internal class UpdateCheckDecisionTest {
     private fun decide(
         releases: List<GithubRelease>,
         allowPreReleases: Boolean = false,
-        dismissedVersion: String = "",
+        snoozedVersion: String = "",
     ) = UpdateCheckDecision.decide(
         installedVersion = installed,
         releases = releases,
         allowPreReleases = allowPreReleases,
-        dismissedVersion = dismissedVersion,
+        snoozedVersion = snoozedVersion,
     )
 }

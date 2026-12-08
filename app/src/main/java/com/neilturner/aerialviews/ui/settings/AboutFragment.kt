@@ -5,6 +5,7 @@ package com.neilturner.aerialviews.ui.settings
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
 import androidx.preference.SwitchPreference
 import com.neilturner.aerialviews.BuildConfig
 import com.neilturner.aerialviews.R
@@ -36,12 +37,22 @@ class AboutFragment : MenuStateFragment() {
     }
 
     private fun setupUpdates() {
+        val category = findPreference<PreferenceCategory>("about_auto_update")
+        val autoCheck = findPreference<SwitchPreference>("about_update_auto_check")
         val checkForUpdates = findPreference<Preference>("about_check_for_updates")
         val preReleases = findPreference<SwitchPreference>("about_update_prereleases")
 
+        category?.isVisible = UpdateFeature.ENABLED
+        autoCheck?.isVisible = UpdateFeature.ENABLED
         checkForUpdates?.isVisible = UpdateFeature.ENABLED
         preReleases?.isVisible = UpdateFeature.ENABLED
         if (!UpdateFeature.ENABLED) return
+
+        autoCheck?.isChecked = UpdatePrefs.autoCheckEnabled
+        autoCheck?.setOnPreferenceChangeListener { _, newValue ->
+            UpdatePrefs.autoCheckEnabled = newValue as Boolean
+            true
+        }
 
         preReleases?.isChecked = UpdatePrefs.allowPreReleases
         preReleases?.setOnPreferenceChangeListener { _, newValue ->

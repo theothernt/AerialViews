@@ -17,7 +17,7 @@ sealed interface UpdateCheckOutcome {
 
     data object UpToDate : UpdateCheckOutcome
 
-    data object Dismissed : UpdateCheckOutcome
+    data object Snoozed : UpdateCheckOutcome
 
     data object Skipped : UpdateCheckOutcome
 
@@ -28,6 +28,7 @@ sealed interface UpdateCheckOutcome {
 
 object UpdateController {
     private const val AUTO_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L
+    private const val SNOOZE_INTERVAL_MS = 24 * 60 * 60 * 1000L
     private const val RATE_LIMIT_FALLBACK_MS = 15 * 60 * 1000L
     private const val UPDATES_DIRECTORY = "updates"
 
@@ -38,7 +39,7 @@ object UpdateController {
         if (!UpdateFeature.ENABLED || !UpdatePrefs.updateAvailable) return null
 
         val versionName = UpdatePrefs.pendingVersion
-        if (versionName.isBlank() || versionName == UpdatePrefs.dismissedVersion) return null
+        if (versionName.isBlank() || isSnoozed(versionName)) return null
         if (UpdatePrefs.pendingAssetUrl.isBlank()) return null
 
         val installed = SemanticVersion.parse(BuildConfig.VERSION_NAME) ?: return null
@@ -54,7 +55,7 @@ object UpdateController {
     }
 
     suspend fun checkIfDue(context: Context): UpdateCheckOutcome {
-        if (!UpdateFeature.ENABLED) return UpdateCheckOutcome.Skipped
+        if (!UpdateFeature.ENABLED || !UpdatePrefs.autoCheckEnabled) return UpdateCheckOutcome.Skipped
 
         pendingCandidate()?.let { return UpdateCheckOutcome.Available(it) }
         if (!isDue(AUTO_CHECK_INTERVAL_MS)) return UpdateCheckOutcome.Skipped
@@ -65,7 +66,7 @@ object UpdateController {
     suspend fun checkNow(context: Context): UpdateCheckOutcome {
         if (!UpdateFeature.ENABLED) return UpdateCheckOutcome.Skipped
 
-        UpdatePrefs.dismissedVersion = ""
+        clearSnooze()
         pendingCandidate()?.let { return UpdateCheckOutcome.Available(it) }
         if (System.currentTimeMillis() < UpdatePrefs.rateLimitedUntil) return UpdateCheckOutcome.Skipped
 
@@ -114,8 +115,10 @@ object UpdateController {
             false
         }
 
-    fun dismiss(versionName: String) {
-        UpdatePrefs.dismissedVersion = versionName
+    /** Asks again after [SNOOZE_INTERVAL_MS]; a newer release is offered straight away. */
+    fun snooze(versionName: String) {
+        UpdatePrefs.snoozedVersion = versionName
+        UpdatePrefs.snoozedUntil = System.currentTimeMillis() + SNOOZE_INTERVAL_MS
     }
 
     fun clearPending() {
@@ -166,7 +169,7 @@ object UpdateController {
                             installedVersion = SemanticVersion.parse(BuildConfig.VERSION_NAME),
                             releases = result.releases,
                             allowPreReleases = UpdatePrefs.allowPreReleases,
-                            dismissedVersion = UpdatePrefs.dismissedVersion,
+                            snoozedVersion = activeSnooze(),
                         ),
                     )
                 }
@@ -193,9 +196,9 @@ object UpdateController {
                 UpdateCheckOutcome.UpToDate
             }
 
-            is UpdateDecision.Dismissed -> {
-                clearPending()
-                UpdateCheckOutcome.Dismissed
+            is UpdateDecision.Snoozed -> {
+                // Keep the candidate so it can be offered again once the snooze expires.
+                UpdateCheckOutcome.Snoozed
             }
 
             is UpdateDecision.Unavailable -> {
@@ -211,6 +214,16 @@ object UpdateController {
         val now = System.currentTimeMillis()
         if (now < UpdatePrefs.rateLimitedUntil) return false
         return now - UpdatePrefs.lastCheckedAt >= intervalMs
+    }
+
+    private fun isSnoozed(versionName: String): Boolean =
+        versionName == UpdatePrefs.snoozedVersion && System.currentTimeMillis() < UpdatePrefs.snoozedUntil
+
+    private fun activeSnooze(): String = UpdatePrefs.snoozedVersion.takeIf { isSnoozed(it) }.orEmpty()
+
+    private fun clearSnooze() {
+        UpdatePrefs.snoozedVersion = ""
+        UpdatePrefs.snoozedUntil = 0L
     }
 
     private fun updatesDirectory(context: Context): File = File(context.cacheDir, UPDATES_DIRECTORY)
