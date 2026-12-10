@@ -1684,5 +1684,7 @@
         <item>1800000</item>
         <item>2700000</item>
         <item>3600000</item>
+        <!-- Integer.MAX_VALUE, which is what Android TV writes for "Sleep: Never". -->
+        <item>2147483647</item>
     </string-array>
 </resources>

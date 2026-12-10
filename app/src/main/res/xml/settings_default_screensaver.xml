@@ -38,7 +38,7 @@
             app:selectable="false"
             app:persistent="false" />
 
-        <Preference
+        <EditTextPreference
             android:key="default_screensaver_timeout_set"
             android:title="@string/default_screensaver_timeout_set_title"
             android:summary="@string/default_screensaver_timeout_set_summary"

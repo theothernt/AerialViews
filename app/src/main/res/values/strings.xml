@@ -1025,6 +1025,7 @@
     <string name="default_screensaver_timeout_current_title">Current idle timeout</string>
     <string name="default_screensaver_timeout_unset">Not set (device default)</string>
     <string name="default_screensaver_timeout_seconds">%d seconds</string>
+    <string name="default_screensaver_timeout_never">Never</string>
 
     <string name="default_screensaver_timeout_set_title">Change idle timeout</string>
     <string name="default_screensaver_timeout_set_summary">How long the device waits before the screensaver starts</string>

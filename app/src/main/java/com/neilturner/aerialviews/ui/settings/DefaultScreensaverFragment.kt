@@ -1,9 +1,11 @@
 package com.neilturner.aerialviews.ui.settings
 
 import android.os.Bundle
+import android.text.InputType
 import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
+import androidx.preference.EditTextPreference
 import androidx.preference.Preference
 import com.neilturner.aerialviews.R
 import com.neilturner.aerialviews.data.screensaver.FailureReason
@@ -53,8 +55,14 @@ class DefaultScreensaverFragment : MenuStateFragment() {
             true
         }
 
-        findPreference<Preference>(KEY_TIMEOUT_SET)?.setOnPreferenceClickListener {
-            showTimeoutDialog()
+        findPreference<EditTextPreference>(KEY_TIMEOUT_SET)?.setOnPreferenceChangeListener { _, newValue ->
+            val minutes = (newValue as? String)?.trim()?.toIntOrNull()
+            if (minutes == null || minutes !in MIN_TIMEOUT_MINUTES..MAX_TIMEOUT_MINUTES) {
+                showMessage(getString(R.string.default_screensaver_result_invalid_timeout))
+                return@setOnPreferenceChangeListener false
+            }
+
+            applyTimeout(minutes * MILLIS_PER_MINUTE)
             true
         }
     }
@@ -62,7 +70,18 @@ class DefaultScreensaverFragment : MenuStateFragment() {
     override fun onResume() {
         super.onResume()
         FirebaseHelper.analyticsScreenView("DefaultScreensaver", this)
+        bindTimeoutKeypad()
         refresh()
+    }
+
+    /**
+     * EditTextPreference ignores `android:inputType`, and the base class installs its own bind
+     * listener on every resume, so the keypad has to be requested again after [super.onResume].
+     */
+    private fun bindTimeoutKeypad() {
+        findPreference<EditTextPreference>(KEY_TIMEOUT_SET)?.setOnBindEditTextListener { editText ->
+            editText.inputType = InputType.TYPE_CLASS_NUMBER
+        }
     }
 
     override fun onDestroyView() {
@@ -108,10 +127,20 @@ class DefaultScreensaverFragment : MenuStateFragment() {
             status.timeoutMillis?.let { formatTimeout(it) }
                 ?: getString(R.string.default_screensaver_timeout_unset)
 
+        findPreference<EditTextPreference>(KEY_TIMEOUT_SET)?.text =
+            status.timeoutMillis
+                ?.takeIf { it != NEVER_TIMEOUT_MILLIS && it % MILLIS_PER_MINUTE == 0 }
+                ?.let { (it / MILLIS_PER_MINUTE).toString() }
+                .orEmpty()
+
         ensureFocus()
     }
 
     private fun formatTimeout(millis: Int): String {
+        if (millis == NEVER_TIMEOUT_MILLIS) {
+            return getString(R.string.default_screensaver_timeout_never)
+        }
+
         val minutes = millis / MILLIS_PER_MINUTE
         return if (millis % MILLIS_PER_MINUTE == 0) {
             resources.getQuantityString(
@@ -257,25 +286,14 @@ class DefaultScreensaverFragment : MenuStateFragment() {
         ) { perform { manager.restore() } }
     }
 
-    private fun showTimeoutDialog() {
+    private fun applyTimeout(millis: Int) {
         if (state != DefaultScreensaverUiState.Idle) return
 
-        val values =
-            resources
-                .getStringArray(R.array.default_screensaver_timeout_values)
-                .mapNotNull { it.toIntOrNull() }
-        val labels = values.map { formatTimeout(it) }.toTypedArray()
-        val checked = values.indexOf(status?.timeoutMillis)
-
-        AlertDialog
-            .Builder(requireContext())
-            .setTitle(R.string.default_screensaver_timeout_dialog_title)
-            .setSingleChoiceItems(labels, checked) { dialog, which ->
-                dialog.dismiss()
-                perform { manager.setTimeout(values[which]) }
-            }.setNegativeButton(R.string.button_cancel, null)
-            .create()
-            .show()
+        job =
+            viewLifecycleOwner.lifecycleScope.launch {
+                showResult(manager.setTimeout(millis))
+                refresh()
+            }
     }
 
     private suspend fun showResult(result: ScreensaverUpdateResult) {
@@ -396,6 +414,14 @@ class DefaultScreensaverFragment : MenuStateFragment() {
         const val KEY_TIMEOUT_SET = "default_screensaver_timeout_set"
 
         const val MILLIS_PER_MINUTE = 60_000
+
+        const val MIN_TIMEOUT_MINUTES = 1
+
+        /** The largest whole-minute value that still fits `screen_off_timeout` as an `Int`. */
+        const val MAX_TIMEOUT_MINUTES = Int.MAX_VALUE / MILLIS_PER_MINUTE
+
+        /** What Android TV writes to `screen_off_timeout` for "Sleep: Never". */
+        const val NEVER_TIMEOUT_MILLIS = Int.MAX_VALUE
 
         /** Long enough for the base class to have restored its remembered focus first. */
         const val FOCUS_RECHECK_MILLIS = 150L
