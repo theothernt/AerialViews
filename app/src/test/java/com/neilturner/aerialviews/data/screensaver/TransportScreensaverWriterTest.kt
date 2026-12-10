@@ -237,16 +237,19 @@ internal class TransportScreensaverWriterTest {
             }
 
         @Test
-        fun `puts all three settings back`() =
+        fun `puts the screensaver back and leaves the idle timeout alone`() =
             runTest {
-                val (writer, _, device) =
+                val (writer, transport, device) =
                     fixture(components = dream.flatten(), enabled = "1", timeout = "600000")
                 val snapshot = ScreensaverSnapshot(other.flatten(), "0", "900000")
 
                 val result = writer.restore(snapshot)
 
                 assertEquals(ScreensaverUpdateResult.Applied, result)
-                assertEquals(snapshot, device.rawSettings())
+                assertEquals(other.flatten(), device.rawSettings().components)
+                assertEquals("0", device.rawSettings().enabled)
+                assertEquals("600000", device.rawSettings().timeout)
+                assertTrue(transport.writes.none { it.second == SCREENSAVER_TIMEOUT_SETTING })
             }
 
         @Test
@@ -259,8 +262,9 @@ internal class TransportScreensaverWriterTest {
                 val result = writer.restore(snapshot)
 
                 assertEquals(ScreensaverUpdateResult.Applied, result)
-                assertNull(device.rawSettings().timeout)
                 assertNull(device.rawSettings().components)
+                assertNull(device.rawSettings().enabled)
+                assertEquals("600000", device.rawSettings().timeout)
             }
 
         @Test

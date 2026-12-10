@@ -123,7 +123,7 @@ internal class ScreensaverStatusTest {
                 status(
                     components = other.flatten(),
                     enabled = "1",
-                    timeout = "900000",
+                    timeout = "600000",
                     stored = StoredScreensaverSnapshot(previous, previous),
                 )
 
@@ -179,7 +179,21 @@ internal class ScreensaverStatusTest {
         }
 
         @Test
-        fun `is stale when the device has been changed by something else`() {
+        fun `is stale when the screensaver has been changed by something else`() {
+            val lastWritten = ScreensaverSnapshot(dream.flatten(), "1", "600000")
+            val result =
+                status(
+                    components = other.flatten(),
+                    enabled = "1",
+                    timeout = "600000",
+                    stored = StoredScreensaverSnapshot(previous, lastWritten),
+                )
+
+            assertTrue(result.isSnapshotStale)
+        }
+
+        @Test
+        fun `is not stale when only the idle timeout has drifted`() {
             val lastWritten = ScreensaverSnapshot(dream.flatten(), "1", "600000")
             val result =
                 status(
@@ -189,7 +203,7 @@ internal class ScreensaverStatusTest {
                     stored = StoredScreensaverSnapshot(previous, lastWritten),
                 )
 
-            assertTrue(result.isSnapshotStale)
+            assertFalse(result.isSnapshotStale)
         }
 
         @Test

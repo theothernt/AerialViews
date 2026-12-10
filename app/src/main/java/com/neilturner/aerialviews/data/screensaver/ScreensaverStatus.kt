@@ -52,7 +52,7 @@ internal fun deriveStatus(
                 RestoreAvailability.SNAPSHOT_UNINSTALLED
             }
 
-            raw == stored.previous -> {
+            raw.sameScreensaverAs(stored.previous) -> {
                 RestoreAvailability.ALREADY_RESTORED
             }
 
@@ -68,6 +68,6 @@ internal fun deriveStatus(
         canWriteDirectly = capability.canWriteDirectly(),
         timeoutMillis = raw.timeout?.toIntOrNull()?.takeIf { it > 0 },
         restore = restore,
-        isSnapshotStale = stored != null && raw != stored.lastWritten,
+        isSnapshotStale = stored != null && !raw.sameScreensaverAs(stored.lastWritten),
     )
 }

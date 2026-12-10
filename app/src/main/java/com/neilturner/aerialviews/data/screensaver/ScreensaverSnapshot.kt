@@ -23,3 +23,7 @@ data class StoredScreensaverSnapshot(
     val previous: ScreensaverSnapshot,
     val lastWritten: ScreensaverSnapshot,
 )
+
+/** Restore only puts the screensaver selection back, so the idle timeout is not part of this. */
+internal fun ScreensaverSnapshot.sameScreensaverAs(other: ScreensaverSnapshot): Boolean =
+    components == other.components && enabled == other.enabled

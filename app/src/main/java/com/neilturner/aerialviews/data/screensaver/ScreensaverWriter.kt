@@ -30,7 +30,10 @@ interface ScreensaverWriter {
     suspend fun setTimeoutMillis(millis: Int): ScreensaverUpdateResult
 
     /**
-     * Puts the three settings back to [snapshot], deleting any that were unset.
+     * Puts the screensaver selection back to [snapshot], deleting either setting that was unset.
+     *
+     * The idle timeout is deliberately left as the device holds it, so restoring never undoes a
+     * timeout the user chose separately.
      *
      * Refused when a component in the snapshot is no longer installed, since writing it would
      * leave the device with no working screensaver and no in-app way out.
@@ -186,9 +189,8 @@ internal class TransportScreensaverWriter(
         return writing {
             transport.writeSecure(SCREENSAVER_COMPONENTS_SETTING, snapshot.components)
             transport.writeSecure(SCREENSAVER_ENABLED_SETTING, snapshot.enabled)
-            transport.writeSystem(SCREENSAVER_TIMEOUT_SETTING, snapshot.timeout)
 
-            if (device.rawSettings() != snapshot) {
+            if (!device.rawSettings().sameScreensaverAs(snapshot)) {
                 ScreensaverUpdateResult.Failed(FailureReason.WRITE_REJECTED)
             } else {
                 ScreensaverUpdateResult.Applied

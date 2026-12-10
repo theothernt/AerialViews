@@ -1020,7 +1020,7 @@
     <string name="default_screensaver_set_summary">Start Aerial Views when this device is idle</string>
 
     <string name="default_screensaver_restore_title">Restore previous screensaver</string>
-    <string name="default_screensaver_restore_summary">Put back the screensaver and idle timeout from before Aerial Views changed them</string>
+    <string name="default_screensaver_restore_summary">Put back the screensaver from before Aerial Views changed it</string>
 
     <string name="default_screensaver_timeout_current_title">Current idle timeout</string>
     <string name="default_screensaver_timeout_unset">Not set (device default)</string>
@@ -1044,8 +1044,8 @@
     <string name="default_screensaver_authorise_dialog_positive">Continue</string>
 
     <string name="default_screensaver_restore_dialog_title">Restore the previous screensaver?</string>
-    <string name="default_screensaver_restore_dialog_message">This puts back the screensaver and idle timeout from before Aerial Views changed them.</string>
-    <string name="default_screensaver_restore_dialog_stale">These settings have been changed elsewhere since Aerial Views last changed them, so restoring will overwrite those changes.</string>
+    <string name="default_screensaver_restore_dialog_message">This puts back the screensaver from before Aerial Views changed it. The idle timeout is left as it is.</string>
+    <string name="default_screensaver_restore_dialog_stale">The screensaver has been changed elsewhere since Aerial Views last changed it, so restoring will overwrite that change.</string>
 
     <string name="default_screensaver_progress_authorising">Waiting for ADB approval…</string>
     <string name="default_screensaver_progress_applying">Applying changes…</string>

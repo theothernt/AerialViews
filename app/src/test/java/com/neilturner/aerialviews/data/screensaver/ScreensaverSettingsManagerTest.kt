@@ -123,7 +123,7 @@ internal class ScreensaverSettingsManagerTest {
             }
 
         @Test
-        fun `captures a timeout-only change too, so restore covers everything together`() =
+        fun `captures a timeout-only change too`() =
             runTest {
                 val fixture = Fixture()
 
@@ -153,18 +153,18 @@ internal class ScreensaverSettingsManagerTest {
             }
 
         @Test
-        fun `puts all three settings back and forgets the snapshot`() =
+        fun `puts the screensaver back, leaves the idle timeout and forgets the snapshot`() =
             runTest {
                 val fixture = Fixture()
                 fixture.manager.setAsDefault()
+                fixture.manager.setTimeout(600_000)
 
                 val result = fixture.manager.restore()
 
                 assertEquals(ScreensaverUpdateResult.Applied, result)
-                assertEquals(
-                    ScreensaverSnapshot(other.flatten(), "1", "900000"),
-                    fixture.device.rawSettings(),
-                )
+                assertEquals(other.flatten(), fixture.device.rawSettings().components)
+                assertEquals("1", fixture.device.rawSettings().enabled)
+                assertEquals("600000", fixture.device.rawSettings().timeout)
                 assertNull(fixture.snapshotStore.stored)
                 assertEquals(1, fixture.snapshotStore.clearCount)
             }
