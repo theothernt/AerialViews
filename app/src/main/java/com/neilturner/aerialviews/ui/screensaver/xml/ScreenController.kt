@@ -89,6 +89,8 @@ import com.neilturner.aerialviews.ui.overlays.xml.OverlayHelper
 import com.neilturner.aerialviews.ui.overlays.xml.WeatherForecastOverlay
 import com.neilturner.aerialviews.ui.overlays.xml.WeatherNowOverlay
 import com.neilturner.aerialviews.ui.theme.AerialTheme
+import com.neilturner.aerialviews.updates.UpdateController
+import com.neilturner.aerialviews.updates.UpdateFeature
 import com.neilturner.aerialviews.utils.DreamTiming
 import com.neilturner.aerialviews.utils.FirebaseHelper
 import kotlinx.coroutines.CoroutineScope
@@ -334,6 +336,14 @@ class ScreenController(
         }
 
         DreamTiming.mark("screen.built")
+
+        // Silent check only: a dream has nowhere sensible to show a dialog, so anything found here
+        // is recorded in preferences and offered the next time the settings UI is opened.
+        if (UpdateFeature.ENABLED) {
+            mainScope.launch {
+                UpdateController.checkIfDue(context)
+            }
+        }
 
         mainScope.launch {
             // Launch if we have permission

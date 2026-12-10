@@ -14,8 +14,10 @@ import com.neilturner.aerialviews.databinding.MainActivityBinding
 import com.neilturner.aerialviews.models.prefs.GeneralPrefs
 import com.neilturner.aerialviews.ui.helpers.PreferenceHelper
 import com.neilturner.aerialviews.ui.helpers.SavedStateHelper
+import com.neilturner.aerialviews.ui.helpers.UpdatePrompt
 import com.neilturner.aerialviews.ui.screensaver.TestActivity
 import com.neilturner.aerialviews.ui.settings.ImportExportFragment
+import com.neilturner.aerialviews.updates.UpdateFeature
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -67,7 +69,10 @@ class MainActivity :
     override fun onResume() {
         super.onResume()
         lifecycleScope.launch {
-            handleCustomLaunching()
+            val startedScreensaver = handleCustomLaunching()
+            if (!startedScreensaver && UpdateFeature.ENABLED) {
+                UpdatePrompt.check(this@MainActivity, manual = false)
+            }
         }
     }
 
@@ -76,7 +81,7 @@ class MainActivity :
         outState.putCharSequence("TITLE_TAG", title)
     }
 
-    private fun handleCustomLaunching() {
+    private fun handleCustomLaunching(): Boolean {
         val fromAppRestart = intent.getBooleanExtra("from_app_restart", false) // Check if app was restarted by user (language change)
         val hasIntentUri = intent.data != null // Check if app was started from intent
         // && (intent.type == "application/avsettings" || intent.type == "text/avsettings")
@@ -94,6 +99,7 @@ class MainActivity :
 
         if (shouldExitApp) {
             startScreensaver()
+            return true
         } else if (hasValidIntentAndData) {
             val bundle =
                 Bundle().apply {
@@ -109,6 +115,7 @@ class MainActivity :
             }
         }
         fromScreensaver = false
+        return false
     }
 
     fun startScreensaver() {

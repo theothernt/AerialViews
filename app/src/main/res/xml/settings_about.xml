@@ -12,4 +12,25 @@
                     app:title="@string/about_date_title"
                     app:summary=""/>
         </PreferenceCategory>
+
+        <PreferenceCategory
+            app:key="about_auto_update"
+            app:title="@string/category_auto_update">
+                <SwitchPreference
+                    app:key="about_update_auto_check"
+                    app:title="@string/about_update_auto_check_title"
+                    app:summary="@string/about_update_auto_check_summary"
+                    app:defaultValue="true"/>
+
+                <Preference
+                    app:key="about_check_for_updates"
+                    app:title="@string/about_check_for_updates_title"
+                    app:summary="@string/about_check_for_updates_summary"/>
+
+                <SwitchPreference
+                    app:key="about_update_prereleases"
+                    app:title="@string/about_update_prereleases_title"
+                    app:summary="@string/about_update_prereleases_summary"
+                    app:defaultValue="false"/>
+        </PreferenceCategory>
 </PreferenceScreen>
