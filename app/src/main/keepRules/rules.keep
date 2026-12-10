@@ -111,3 +111,16 @@
 -dontwarn java.lang.management.ManagementFactory
 -dontwarn java.lang.management.RuntimeMXBean
 -dontwarn reactor.blockhound.integration.BlockHoundIntegration
+
+# BouncyCastle and libadb
+# The in-app ADB client generates its own RSA key and X.509 certificate, and
+# BouncyCastle resolves its algorithms by loading `$Mappings` classes with
+# Class.forName on names it builds by concatenation, which R8 cannot see. Without
+# this the release build throws "NoSuchAlgorithmException: no such algorithm:
+# RSA for provider BC" while the debug build works. smbj uses the same provider,
+# so it is kept for the Samba provider too.
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.bouncycastle.**
+
+-keep class io.github.muntashirakon.adb.** { *; }
+-dontwarn io.github.muntashirakon.adb.**

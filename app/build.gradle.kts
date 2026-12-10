@@ -127,6 +127,8 @@ android {
                 excludes.add("META-INF/LICENSE")
                 excludes.add("META-INF/NOTICE")
                 excludes.add("META-INF/*.kotlin_module")
+                // libadb and the BouncyCastle jars all ship an identical licence file
+                excludes.add("META-INF/LICENSE.md")
             }
         }
     }
@@ -253,6 +255,17 @@ dependencies {
     implementation(libs.bundles.exoplayer)
     implementation(libs.media3.container)
     implementation(libs.smbj)
+
+    // ADB client, used to grant this app WRITE_SECURE_SETTINGS and WRITE_SETTINGS so it can make
+    // itself the default screensaver. libadb speaks the ADB wire protocol directly over a socket,
+    // which is the only way to do this from an app. BouncyCastle supplies the RSA/X.509 primitives
+    // that AndroidKeyStore and the stock JCE provider lack. The legacy bcprov-jdk15to18 that libadb
+    // drags in is excluded because it clashes with the jdk18on provider smbj already uses.
+    implementation(libs.libadb.android) {
+        exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
+    }
+    implementation(libs.bouncycastle.bcprov)
+    implementation(libs.bouncycastle.bcpkix)
     implementation(libs.timber)
     implementation(libs.slf4j.simple)
 

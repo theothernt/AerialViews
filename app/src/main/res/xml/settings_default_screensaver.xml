@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory android:title="@string/category_default_screensaver">
+        <Preference
+            android:key="default_screensaver_status"
+            android:title="@string/default_screensaver_status_title"
+            android:summary=""
+            app:selectable="false"
+            app:persistent="false" />
+
+        <Preference
+            android:key="default_screensaver_authorise"
+            android:title="@string/default_screensaver_authorise_title"
+            android:summary="@string/default_screensaver_authorise_summary"
+            app:persistent="false" />
+
+        <Preference
+            android:key="default_screensaver_set"
+            android:title="@string/default_screensaver_set_title"
+            android:summary="@string/default_screensaver_set_summary"
+            app:persistent="false" />
+
+        <Preference
+            android:key="default_screensaver_restore"
+            android:title="@string/default_screensaver_restore_title"
+            android:summary="@string/default_screensaver_restore_summary"
+            app:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/category_default_screensaver_timeout">
+        <Preference
+            android:key="default_screensaver_timeout_current"
+            android:title="@string/default_screensaver_timeout_current_title"
+            android:summary=""
+            app:selectable="false"
+            app:persistent="false" />
+
+        <Preference
+            android:key="default_screensaver_timeout_set"
+            android:title="@string/default_screensaver_timeout_set_title"
+            android:summary="@string/default_screensaver_timeout_set_summary"
+            app:persistent="false" />
+
+        <Preference
+            android:key="default_screensaver_timeout_note"
+            android:title="@string/default_screensaver_timeout_note_title"
+            android:summary="@string/default_screensaver_timeout_note_summary"
+            app:selectable="false"
+            app:persistent="false" />
+    </PreferenceCategory>
+</PreferenceScreen>
