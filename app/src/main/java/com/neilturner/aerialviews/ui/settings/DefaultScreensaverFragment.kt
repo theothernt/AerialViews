@@ -23,6 +23,7 @@ import com.neilturner.aerialviews.ui.helpers.DialogHelper
 import com.neilturner.aerialviews.ui.helpers.ToastHelper
 import com.neilturner.aerialviews.utils.FirebaseHelper
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 
 class DefaultScreensaverFragment : MenuStateFragment() {
@@ -214,24 +215,47 @@ class DefaultScreensaverFragment : MenuStateFragment() {
     private fun launchAuthorising(queued: (suspend () -> ScreensaverUpdateResult)?) {
         job =
             viewLifecycleOwner.lifecycleScope.launch {
-                setState(
-                    DefaultScreensaverUiState.Authorising,
-                    R.string.default_screensaver_progress_authorising,
-                )
+                runHandlingTimeout {
+                    setState(
+                        DefaultScreensaverUiState.Authorising,
+                        R.string.default_screensaver_progress_authorising,
+                    )
 
-                val access = manager.authorise()
-                if (access !is AdbAccessResult.Granted) {
-                    setState(DefaultScreensaverUiState.Idle)
-                    showMessage(adbMessage(access))
-                    return@launch
+                    val access = manager.authorise()
+                    if (access is AdbAccessResult.Granted) {
+                        applyChanges(queued)
+                    } else {
+                        setState(DefaultScreensaverUiState.Idle)
+                        showMessage(adbMessage(access))
+                    }
                 }
-
-                applyChanges(queued)
             }
     }
 
     private fun launchApplying(queued: (suspend () -> ScreensaverUpdateResult)?) {
-        job = viewLifecycleOwner.lifecycleScope.launch { applyChanges(queued) }
+        job =
+            viewLifecycleOwner.lifecycleScope.launch {
+                runHandlingTimeout { applyChanges(queued) }
+            }
+    }
+
+    /**
+     * Runs [block], turning an expired ADB deadline into a closed dialog and a message.
+     *
+     * A timeout is a cancellation, which `launch` drops without running the rest of the flow. That
+     * would leave the progress dialog on screen with no work behind it. The rows are refreshed
+     * because a write may have applied only part of its change. Other cancellations, such as the
+     * screen closing, must still unwind.
+     */
+    private suspend fun runHandlingTimeout(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (error: TimeoutCancellationException) {
+            if (!isAdded || view == null) return
+            setState(DefaultScreensaverUiState.Idle)
+            refresh()
+            showMessage(getString(R.string.default_screensaver_adb_timeout))
+        }
     }
 
     private suspend fun applyChanges(queued: (suspend () -> ScreensaverUpdateResult)?) {
@@ -291,8 +315,10 @@ class DefaultScreensaverFragment : MenuStateFragment() {
 
         job =
             viewLifecycleOwner.lifecycleScope.launch {
-                showResult(manager.setTimeout(millis))
-                refresh()
+                runHandlingTimeout {
+                    showResult(manager.setTimeout(millis))
+                    refresh()
+                }
             }
     }
 

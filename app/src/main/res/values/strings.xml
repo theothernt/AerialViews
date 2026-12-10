@@ -1066,6 +1066,7 @@
     <string name="default_screensaver_adb_prompt_pending">Approve the \"Allow USB debugging?\" prompt to continue</string>
     <string name="default_screensaver_adb_key_rejected">This device refused the ADB key from Aerial Views</string>
     <string name="default_screensaver_adb_no_listener">Could not reach ADB on this device. Make sure it is listening for connections on port 5555</string>
+    <string name="default_screensaver_adb_timeout">The ADB connection timed out. Try again</string>
     <string name="default_screensaver_adb_shell_unusable">Connected to ADB, but the shell did not respond</string>
     <string name="default_screensaver_adb_unknown">ADB could not be used on this device</string>
 
