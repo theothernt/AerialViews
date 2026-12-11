@@ -799,6 +799,7 @@
         <item>FIT_CENTER</item>
     </string-array>
     <string name="photo_scale_default" translatable="false">CENTER_CROP</string>
+    <string name="photo_scale_default_portrait" translatable="false">FIT_CENTER</string>
 
     <!-- Video scale/fill options -->
     <string name="video_scale_fill_crop">Fill with crop*</string>

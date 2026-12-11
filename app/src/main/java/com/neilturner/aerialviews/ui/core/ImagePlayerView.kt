@@ -370,18 +370,17 @@ class ImagePlayerView : FrameLayout {
         val aspect = AspectRatio.fromDimensions(width, height)
         Timber.i("Aspect ratio: $aspect")
         return when (aspect) {
-            AspectRatio.SQUARE, AspectRatio.PORTRAIT -> getScaleType(GeneralPrefs.photoScalePortrait)
-            AspectRatio.LANDSCAPE -> getScaleType(GeneralPrefs.photoScaleLandscape)
+            AspectRatio.SQUARE, AspectRatio.PORTRAIT -> {
+                getScaleType(GeneralPrefs.photoScalePortrait ?: PhotoScale.FIT_CENTER)
+            }
+
+            AspectRatio.LANDSCAPE -> {
+                getScaleType(GeneralPrefs.photoScaleLandscape ?: PhotoScale.CENTER_CROP)
+            }
         }
     }
 
-    private fun getScaleType(scale: PhotoScale?): ImageView.ScaleType =
-        try {
-            ImageView.ScaleType.valueOf(scale.toString())
-        } catch (e: Exception) {
-            Timber.e(e)
-            ImageView.ScaleType.valueOf(PhotoScale.CENTER_CROP.toString())
-        }
+    private fun getScaleType(scale: PhotoScale): ImageView.ScaleType = ImageView.ScaleType.valueOf(scale.name)
 
     private fun setupFinishedRunnable() {
         removeCallbacks(finishedRunnable)
