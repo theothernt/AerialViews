@@ -256,6 +256,7 @@ dependencies {
     implementation(libs.bundles.exoplayer)
     implementation(libs.media3.container)
     implementation(libs.smbj)
+    implementation(libs.metadata.extractor)
     implementation(libs.timber)
     implementation(libs.slf4j.simple)
 
