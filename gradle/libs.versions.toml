@@ -16,7 +16,7 @@ desugar-jdk-libs = "2.1.5"
 room3 = "3.0.3"
 sqlite = "2.7.1"
 
-firebase-bom = "35.2.0"
+firebase-bom = "35.3.0"
 firebase-crashlytics-plugin = "3.0.8"
 firebase-perf-plugin = "2.0.2"
 
@@ -35,8 +35,9 @@ okhttp = "5.5.1"
 retrofit = "3.0.0"
 
 smbj = "0.13.0"
-# Pinned to the version smbj already resolves, so the Samba provider's crypto is unchanged
-bouncycastle = "1.75"
+# Upgraded past the 1.75 smbj 0.13.0 resolves transitively; Gradle resolves this single version
+# for both smbj (Samba) and libadb, so both share the same BC provider
+bouncycastle = "1.87"
 libadb = "3.1.1"
 media3-exoplayer = "1.11.1"
 flowbus = "1.1"
