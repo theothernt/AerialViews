@@ -25,7 +25,7 @@ def main():
     # Paths are relative to the project root
     bundle_path = 'scripts/TVIdleScreenStrings.bundle'
     res_path = 'app/src/main/res'
-    target_filename = 'tvos26_strings.json'
+    target_filename = 'tvos27_strings.json'
     
     if not os.path.exists(bundle_path):
         print(f"Error: Bundle not found at {bundle_path}")

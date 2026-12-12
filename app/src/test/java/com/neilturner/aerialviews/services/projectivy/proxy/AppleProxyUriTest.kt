@@ -150,11 +150,11 @@ internal class AppleProxyUriTest {
     }
 
     @Test
-    fun `tvos26 json video urls pass and preview png urls are rejected`() {
+    fun `tvos27 json video urls pass and preview png urls are rejected`() {
         val jsonFile =
-            File("src/main/res/raw/tvos26.json").takeIf { it.exists() }
-                ?: File("app/src/main/res/raw/tvos26.json")
-        assertTrue(jsonFile.exists(), "Could not locate tvos26.json at ${jsonFile.absolutePath}")
+            File("src/main/res/raw/tvos27.json").takeIf { it.exists() }
+                ?: File("app/src/main/res/raw/tvos27.json")
+        assertTrue(jsonFile.exists(), "Could not locate tvos27.json at ${jsonFile.absolutePath}")
 
         val root = Json.parseToJsonElement(jsonFile.readText()).jsonObject
         val assets = root.getValue("assets").jsonArray
@@ -180,7 +180,7 @@ internal class AppleProxyUriTest {
             }
         }
 
-        assertTrue(videoUrlCount > 0, "Expected url-* entries in tvos26.json")
-        assertTrue(pngUrlCount > 0, "Expected .png entries in tvos26.json")
+        assertTrue(videoUrlCount > 0, "Expected url-* entries in tvos27.json")
+        assertTrue(pngUrlCount > 0, "Expected .png entries in tvos27.json")
     }
 }

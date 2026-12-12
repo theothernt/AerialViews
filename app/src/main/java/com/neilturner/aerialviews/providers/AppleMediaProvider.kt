@@ -49,8 +49,8 @@ class AppleMediaProvider(
 
     private suspend fun buildVideoAndMetadata() {
         val quality = prefs.quality
-        val strings = parseJsonMap(context, R.raw.tvos26_strings)
-        val wrapper = parseJson<Apple2018Videos>(context, R.raw.tvos26)
+        val strings = parseJsonMap(context, R.raw.tvos27_strings)
+        val wrapper = parseJson<Apple2018Videos>(context, R.raw.tvos27)
 
         wrapper.assets?.forEach { asset ->
             val timeOfDay = TimeOfDay.fromString(asset.timeOfDay)
