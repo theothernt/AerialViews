@@ -4039,6 +4039,488 @@
             "preferredOrder": 58,
             "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/ann0130_flamecomp_v0002.00193199__SDR_2K_HEVC.mov",
             "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/ann0130_flamecomp_v0002.00193199__SDR_4K_HEVC.mov"
+        },
+        {
+            "categories": [
+                "0DE31A5C-2E4E-4ACD-853B-D16A13F2D82A"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "TedLasso_NelsonRoad_Stadium_0_LABEL",
+                "220": "TedLasso_NelsonRoad_Stadium_220_LABEL",
+                "307": "TedLasso_NelsonRoad_Stadium_307_LABEL"
+            },
+            "timeOfDay": "night",
+            "scene": "city",
+            "localizedNameKey": "TedLasso_NelsonRoad_Stadium_NAME",
+            "showInTopLevel": true,
+            "shotID": "TedLasso_NelsonRoad_Stadium",
+            "includeInShuffle": true,
+            "id": "F50639F6-A6E2-429F-A304-8192AB7B8199",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/TedLasso_NelsonRoad_Stadium_v090_HDR_UHD_3840x2160_HEVC_narrow_v2.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/TedLasso_NelsonRoad_Stadium_v090_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/TedLasso_NelsonRoad_Stadium_v090_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 0,
+            "accessibilityLabel": "Ted Lasso",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/TVM_TedLasso_Thumbnail_sRGB-8Bit-900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/TedLasso_NelsonRoad_Stadium_v090_HDR_HD_1920x1080_HEVC_narrow_v2.mov",
+            "group": "24K-1",
+            "requiresTVApp": true,
+            "usesMarkdown": true
+        },
+        {
+            "categories": [
+                "0DE31A5C-2E4E-4ACD-853B-D16A13F2D82A"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Foundation_Synnax_0_LABEL"
+            },
+            "timeOfDay": "sunset",
+            "scene": "sea",
+            "localizedNameKey": "Foundation_Synnax_NAME",
+            "showInTopLevel": true,
+            "shotID": "Foundation_Synnax",
+            "includeInShuffle": true,
+            "id": "20BF1226-C110-4F7A-A493-CE2DCF2B8F18",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/Foundation_Synnax_v02_HDR_UHD_3840x2160_HEVC.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/Foundation_Synnax_v02_SDR_HD_1920x1080_HEVC_v2.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/Foundation_Synnax_v02_SDR_UHD_3840x2160_HEVC_v2.mov",
+            "preferredOrder": 1,
+            "accessibilityLabel": "Foundation",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/TVM_Foundation_Thumbnail_sRGB-8Bit-900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/Foundation_Synnax_v02_HDR_HD_1920x1080_HEVC.mov",
+            "group": "24K-1",
+            "requiresTVApp": true,
+            "usesMarkdown": true
+        },
+        {
+            "categories": [
+                "0DE31A5C-2E4E-4ACD-853B-D16A13F2D82A"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "PHPIceAge_Mammoths_0_LABEL"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "PHPIceAge_Mammoths_NAME",
+            "showInTopLevel": true,
+            "shotID": "PHPIceAge_Mammoths",
+            "includeInShuffle": true,
+            "id": "848AEBDB-9138-4B0E-B9F0-9AA6C0F96FA8",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/PHPIceAge_Mammoths_v01_HDR_UHD_3840x2160_HEVC.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/PHPIceAge_Mammoths_v01_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/PHPIceAge_Mammoths_v01_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 2,
+            "accessibilityLabel": "Prehistoric Planet: Ice Age",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/PHPIceAge_Mammoths_Thumbnail_sRGB-8Bit-900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/3d/c1/6b/3dc16b90-17b5-1121-74e6-cf62dae01fa7/PHPIceAge_Mammoths_v01_HDR_HD_1920x1080_HEVC.mov",
+            "group": "24K-1",
+            "requiresTVApp": true,
+            "usesMarkdown": true
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_Agriculture_0",
+                "51": "Peru_Agriculture_51"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_Agriculture_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_Agriculture",
+            "includeInShuffle": true,
+            "id": "22557860-15C9-4FAB-BD3E-766D8B5510B2",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Agriculture_HDR_UHD_3840x2160_HEVC_narrow.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Agriculture_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Agriculture_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 76,
+            "accessibilityLabel": "Peru’s Ancient Terraces",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_Agriculture_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Agriculture_HDR_HD_1920x1080_HEVC_narrow.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_AncientGranaries_0",
+                "42": "Peru_AncientGranaries_42",
+                "122": "Peru_AncientGranaries_122",
+                "177": "Peru_AncientGranaries_177"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_AncientGranaries_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_AncientGranaries",
+            "includeInShuffle": true,
+            "id": "1959E875-A57A-4249-BDD1-A05A9E86754A",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AncientGranaries_HDR_UHD_3840x2160_HEVC_v2.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AncientGranaries_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AncientGranaries_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 77,
+            "accessibilityLabel": "Peru’s Ancient Granaries",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_AncientGranaries_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AncientGranaries_HDR_HD_1920x1080_HEVC_v2.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_AndesDawn_0"
+            },
+            "timeOfDay": "sunrise",
+            "scene": "nature",
+            "localizedNameKey": "Peru_AndesDawn_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_AndesDawn",
+            "includeInShuffle": true,
+            "id": "AA3E5180-9092-428C-813E-BDCB1DA5A1BF",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AndesDawn_HDR_UHD_3840x2160_HEVC_v2.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AndesDawn_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AndesDawn_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 78,
+            "accessibilityLabel": "Andes Dawn",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_AndesDawn_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AndesDawn_HDR_HD_1920x1080_HEVC_v2.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_AndesMountains_0",
+                "120": "Peru_AndesMountains_120"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_AndesMountains_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_AndesMountains",
+            "includeInShuffle": true,
+            "id": "6AA5FB67-C3EB-4791-AADF-E7BCEED35377",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AndesMountains_HDR_UHD_3840x2160_HEVC_v2.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AndesMountains_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AndesMountains_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 79,
+            "accessibilityLabel": "Andes Mountains",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_AndesMountains_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_AndesMountains_HDR_HD_1920x1080_HEVC_v2.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_Cahuachi_0",
+                "220": "Peru_Cahuachi_220"
+            },
+            "timeOfDay": "sunset",
+            "scene": "nature",
+            "localizedNameKey": "Peru_Cahuachi_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_Cahuachi",
+            "includeInShuffle": true,
+            "id": "F7277D8B-D1CA-4B5D-9C9D-B22680C76CAD",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Cahuachi_HDR_UHD_3840x2160_HEVC_v2.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Cahuachi_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Cahuachi_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 80,
+            "accessibilityLabel": "Peru’s Cahuachi",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_Cahuachi_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Cahuachi_HDR_HD_1920x1080_HEVC_v2.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_Farmland_0"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_Farmland_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_Farmland",
+            "includeInShuffle": true,
+            "id": "A2D4CD07-E3EF-4EEA-9D85-C053A513BC8C",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Farmland_HDR_UHD_3840x2160_HEVC_narrow.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Farmland_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Farmland_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 81,
+            "accessibilityLabel": "Peru Farmland",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_Farmland_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_Farmland_HDR_HD_1920x1080_HEVC_narrow.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_MountainSanctuary_0",
+                "144": "Peru_MountainSanctuary_144",
+                "221": "Peru_MountainSanctuary_221"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_MountainSanctuary_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_MountainSanctuary",
+            "includeInShuffle": true,
+            "id": "B4EEF19B-2C13-4EAD-AA78-5580D8651CCF",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_MountainSanctuary_HDR_UHD_3840x2160_HEVC_v2.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_MountainSanctuary_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_MountainSanctuary_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 82,
+            "accessibilityLabel": "Peru Mountain Sanctuary",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_MountainSanctuary_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_MountainSanctuary_HDR_HD_1920x1080_HEVC_v2.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_NazcaAstronautGeoglyph_0",
+                "81": "Peru_NazcaAstronautGeoglyph_81",
+                "129": "Peru_NazcaAstronautGeoglyph_129"
+            },
+            "timeOfDay": "sunset",
+            "scene": "nature",
+            "localizedNameKey": "Peru_NazcaAstronautGeoglyph_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_NazcaAstronautGeoglyph",
+            "includeInShuffle": true,
+            "id": "8FBC02F3-49C9-4288-A6FD-CA13DDAAB79F",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaAstronautGeoglyph_HDR_UHD_3840x2160_HEVC_v2.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaAstronautGeoglyph_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaAstronautGeoglyph_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 83,
+            "accessibilityLabel": "Nazca Astronaut Geoglyph",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_NazcaAstronautGeoglyph_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaAstronautGeoglyph_HDR_HD_1920x1080_HEVC_v2.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_NazcaLines_0"
+            },
+            "timeOfDay": "sunset",
+            "scene": "nature",
+            "localizedNameKey": "Peru_NazcaLines_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_NazcaLines",
+            "includeInShuffle": true,
+            "id": "1752F319-A6EA-442C-A5E7-38BF5ABFD737",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaLines_HDR_UHD_3840x2160_HEVC_narrow.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaLines_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaLines_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 84,
+            "accessibilityLabel": "Peru’s Nazca Lines",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_NazcaLines_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaLines_HDR_HD_1920x1080_HEVC_narrow.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_NazcaParrotGeoglyph_0",
+                "28": "Peru_NazcaParrotGeoglyph_28",
+                "200": "Peru_NazcaParrotGeoglyph_200"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_NazcaParrotGeoglyph_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_NazcaParrotGeoglyph",
+            "includeInShuffle": true,
+            "id": "1ACA183D-B66E-4907-BDF7-04437B228643",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaParrotGeoglyph_HDR_UHD_3840x2160_HEVC_v2.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaParrotGeoglyph_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaParrotGeoglyph_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 85,
+            "accessibilityLabel": "Nazca Parrot Geoglyph",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_NazcaParrotGeoglyph_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_NazcaParrotGeoglyph_HDR_HD_1920x1080_HEVC_v2.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_RainbowMountain_0",
+                "318": "Peru_RainbowMountain_318",
+                "374": "Peru_RainbowMountain_374"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_RainbowMountain_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_RainbowMountain",
+            "includeInShuffle": true,
+            "id": "B727E7BB-3892-45D8-A8CF-BAEEFEF8277B",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RainbowMountain_HDR_UHD_3840x2160_HEVC_narrow.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RainbowMountain_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RainbowMountain_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 86,
+            "accessibilityLabel": "Peru’s Rainbow Mountain",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_RainbowMountain_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RainbowMountain_HDR_HD_1920x1080_HEVC_narrow.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_RedValley_0",
+                "245": "Peru_RedValley_245"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_RedValley_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_RedValley",
+            "includeInShuffle": true,
+            "id": "0C979A11-1C9E-46B2-AE03-EBAE3509FE47",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RedValley_HDR_UHD_3840x2160_HEVC_narrow.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RedValley_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RedValley_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 87,
+            "accessibilityLabel": "Peru’s Red Valley",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_RedValley_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RedValley_HDR_HD_1920x1080_HEVC_narrow.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_RiverValley_0"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_RiverValley_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_RiverValley",
+            "includeInShuffle": true,
+            "id": "101FB6B4-D021-4634-BAA3-FD975184C687",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RiverValley_HDR_UHD_3840x2160_HEVC_v2.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RiverValley_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RiverValley_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 88,
+            "accessibilityLabel": "Peru River Valley",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_RiverValley_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_RiverValley_HDR_HD_1920x1080_HEVC_v2.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_SacredValley_0",
+                "96": "Peru_SacredValley_96"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_SacredValley_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_SacredValley",
+            "includeInShuffle": true,
+            "id": "C22ECD94-01A1-4F46-A32E-5663C3761746",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_SacredValley_HDR_UHD_3840x2160_HEVC_v2.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_SacredValley_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_SacredValley_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 89,
+            "accessibilityLabel": "Peru’s Sacred Valley",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_SacredValley_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_SacredValley_HDR_HD_1920x1080_HEVC_v2.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_SaltTerraces_0"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_SaltTerraces_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_SaltTerraces",
+            "includeInShuffle": true,
+            "id": "A687C35B-11D7-4DF6-8472-1CDA9A9E0BF6",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_SaltTerraces_HDR_UHD_3840x2160_HEVC_narrow.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_SaltTerraces_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_SaltTerraces_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 90,
+            "accessibilityLabel": "Peru’s Salt Terraces",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_SaltTerraces_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_SaltTerraces_HDR_HD_1920x1080_HEVC_narrow.mov",
+            "group": "24K-2"
+        },
+        {
+            "categories": [
+                "A33A55D9-EDEA-4596-A850-6C10B54FBBB5"
+            ],
+            "previewImage-900x580": "",
+            "pointsOfInterest": {
+                "0": "Peru_TresCanonesReserve_0",
+                "186": "Peru_TresCanonesReserve_186",
+                "241": "Peru_TresCanonesReserve_241"
+            },
+            "timeOfDay": "day",
+            "scene": "nature",
+            "localizedNameKey": "Peru_TresCanonesReserve_NAME",
+            "showInTopLevel": true,
+            "shotID": "Peru_TresCanonesReserve",
+            "includeInShuffle": true,
+            "id": "518512CF-F850-4C41-8058-EDDFCF972821",
+            "url-4K-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_TresCanonesReserve_HDR_UHD_3840x2160_HEVC_v2.mov",
+            "url-1080-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_TresCanonesReserve_SDR_HD_1920x1080_HEVC.mov",
+            "url-4K-SDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_TresCanonesReserve_SDR_UHD_3840x2160_HEVC.mov",
+            "preferredOrder": 91,
+            "accessibilityLabel": "Peru’s Tres Cañones Reserve",
+            "previewImage": "https://sylvan.apple.com/itunes-assets/Aerials221/v4/86/53/43/8653438c-a104-77a0-ce9a-8a370d39795f/Peru_TresCanonesReserve_900x506.png",
+            "url-1080-HDR": "https://sylvan.apple.com/itunes-assets/Aerials116/v4/e6/1a/ca/e61acac6-1c10-41a6-b796-7dc03fbc4517/Peru_TresCanonesReserve_HDR_HD_1920x1080_HEVC_v2.mov",
+            "group": "24K-2"
         }
     ]
 }
