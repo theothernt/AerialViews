@@ -59,6 +59,11 @@ class VideoPlayerView
             Runnable {
                 listener?.onVideoError()
             }
+        private val firstFrameFallbackRunnable =
+            Runnable {
+                Timber.w("No first frame reported within ${FIRST_FRAME_FALLBACK_MS}ms, fading in anyway")
+                notifyFirstFrame()
+            }
         private val refreshRateHelper by lazy { RefreshRateHelper(context) }
         private val stallTracker = StallTracker()
         private var stallWatchdogActive = false
@@ -78,6 +83,7 @@ class VideoPlayerView
         private var forcedMuted = false
         private var currentMedia: AerialMedia? = null
         private var separateAudioFailed = false
+        private var firstFrameNotified = false
 
         private val progressBar =
             GeneralPrefs.progressBarLocation != ProgressBarLocation.DISABLED && GeneralPrefs.progressBarType != ProgressBarType.PHOTOS
@@ -124,6 +130,7 @@ class VideoPlayerView
             removeCallbacks(almostFinishedRunnable)
             removeCallbacks(canChangePlaybackSpeedRunnable)
             removeCallbacks(onErrorRunnable)
+            removeCallbacks(firstFrameFallbackRunnable)
             stopStallWatchdog()
             // Clear listener
             listener = null
@@ -151,6 +158,10 @@ class VideoPlayerView
         }
 
         private fun prepareMediaSource(media: AerialMedia) {
+            // A new source means a new first frame to wait for, whichever path got here.
+            firstFrameNotified = false
+            removeCallbacks(firstFrameFallbackRunnable)
+
             VideoPlayerHelper.setupMediaSource(context, exoPlayer, media, includeSeparateAudio = !separateAudioFailed)
             applyMuteState()
 
@@ -278,6 +289,19 @@ class VideoPlayerView
 
         override fun onRenderedFirstFrame() {
             DreamTiming.mark("video.firstFrame")
+            notifyFirstFrame()
+        }
+
+        /**
+         * The surface is deliberately left holding the previous item's last frame, so the screen
+         * must not be revealed until the new item has actually put a frame on it. [state.ready] is
+         * reached earlier than that, and on some devices by a visible margin.
+         */
+        private fun notifyFirstFrame() {
+            if (firstFrameNotified) return
+            firstFrameNotified = true
+            removeCallbacks(firstFrameFallbackRunnable)
+            listener?.onVideoFirstFrame()
         }
 
         @OptIn(UnstableApi::class)
@@ -353,8 +377,13 @@ class VideoPlayerView
 
                     if (!state.ready) {
                         DreamTiming.mark("video.prepared")
-                        listener?.onVideoPrepared()
                         state.ready = true
+                        // Playback can be ready long before a frame reaches the surface, so the
+                        // reveal waits for the frame. A device that never reports one must not be
+                        // left staring at a black screen, hence the fallback.
+                        if (!firstFrameNotified) {
+                            postDelayed(firstFrameFallbackRunnable, FIRST_FRAME_FALLBACK_MS)
+                        }
                     }
 
                     setupAlmostFinishedRunnable()
@@ -415,6 +444,7 @@ class VideoPlayerView
             Timber.w("Playback failed with a separate audio stream, retrying video only: ${media.audioUri}")
             separateAudioFailed = true
             state.prepared = false
+            state.ready = false
             state.loopCount = 0
             prepareMediaSource(media)
             return true
@@ -692,7 +722,7 @@ class VideoPlayerView
 
             fun onVideoError()
 
-            fun onVideoPrepared()
+            fun onVideoFirstFrame()
 
             fun onVideoPlaybackSpeedChanged()
 
@@ -702,6 +732,7 @@ class VideoPlayerView
         companion object {
             const val CHANGE_PLAYBACK_SPEED_DELAY: Long = 2000
             const val CHANGE_PLAYBACK_START_END_DELAY: Long = 4000
+            const val FIRST_FRAME_FALLBACK_MS: Long = 2000
         }
     }
 

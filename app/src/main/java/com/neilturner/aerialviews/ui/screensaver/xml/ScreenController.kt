@@ -1191,7 +1191,7 @@ class ScreenController(
         fadeOutCurrentItem()
     }
 
-    override fun onVideoPrepared() {
+    override fun onVideoFirstFrame() {
         if (!blackOutMode && PlaybackCallbacks.videoEventAppliesTo(currentMedia?.type)) fadeInNextItem()
     }
 
