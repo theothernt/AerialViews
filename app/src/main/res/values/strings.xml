@@ -139,7 +139,7 @@
     <string name="settings_settings_title">Settings</string>
     <string name="settings_settings_summary">Change performance, playlist, and appearance options</string>
 
-    <string name="settings_preview_screensaver">Test screensaver settings</string>
+    <string name="settings_preview_screensaver">Preview screensaver</string>
     <string name="settings_system_options">Open system screensaver options</string>
 
     <string name="settings_system_options_error">Unable to open your device\'s screensaver options</string>
@@ -1031,7 +1031,7 @@
     <string name="update_unknown_sources_message">Aerial Views needs permission to install apps. Enable \"Install unknown apps\" for Aerial Views, then check for updates again.</string>
 
     <!-- Main / Settings / Default screensaver -->
-    <string name="settings_default_screensaver_title">Default Screensaver</string>
+    <string name="settings_default_screensaver_title">Change default screensaver and idle timeout</string>
     <string name="settings_default_screensaver_summary">Set Aerial Views as the default screensaver and change the idle timeout</string>
 
     <string name="category_default_screensaver">Screensaver</string>
@@ -1060,9 +1060,6 @@
     <string name="default_screensaver_timeout_set_title">Change idle timeout</string>
     <string name="default_screensaver_timeout_set_summary">How long the device waits before the screensaver starts</string>
     <string name="default_screensaver_timeout_dialog_title">Idle timeout</string>
-
-    <string name="default_screensaver_timeout_note_title">Six minutes or longer</string>
-    <string name="default_screensaver_timeout_note_summary">Google TV 12 and later will not start a screensaver sooner than six minutes after the screen turns off</string>
 
     <plurals name="default_screensaver_timeout_minutes">
         <item quantity="one">%d minute</item>

@@ -19,6 +19,12 @@ data class ScreensaverStatus(
     /** Hidden once there is nothing to change, rather than shown as a no-op. */
     val showSetAsDefault: Boolean get() = !(isDefault && isScreensaverEnabled)
 
+    /**
+     * Changing the timeout writes `screen_off_timeout` directly, with no authorise step in
+     * between, so the row stays disabled until the app holds the direct-write permissions.
+     */
+    val canChangeTimeout: Boolean get() = canWriteDirectly
+
     val showRestore: Boolean get() = restore == RestoreAvailability.AVAILABLE
 }
 

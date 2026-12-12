@@ -128,6 +128,7 @@ class DefaultScreensaverFragment : MenuStateFragment() {
             status.timeoutMillis?.let { formatTimeout(it) }
                 ?: getString(R.string.default_screensaver_timeout_unset)
 
+        findPreference<EditTextPreference>(KEY_TIMEOUT_SET)?.isEnabled = status.canChangeTimeout
         findPreference<EditTextPreference>(KEY_TIMEOUT_SET)?.text =
             status.timeoutMillis
                 ?.takeIf { it != NEVER_TIMEOUT_MILLIS && it % MILLIS_PER_MINUTE == 0 }

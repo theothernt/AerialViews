@@ -43,12 +43,5 @@
             android:title="@string/default_screensaver_timeout_set_title"
             android:summary="@string/default_screensaver_timeout_set_summary"
             app:persistent="false" />
-
-        <Preference
-            android:key="default_screensaver_timeout_note"
-            android:title="@string/default_screensaver_timeout_note_title"
-            android:summary="@string/default_screensaver_timeout_note_summary"
-            app:selectable="false"
-            app:persistent="false" />
     </PreferenceCategory>
 </PreferenceScreen>

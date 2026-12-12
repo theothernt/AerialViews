@@ -91,6 +91,12 @@ internal class ScreensaverStatusTest {
         fun `treats an unreadable delay as no value`() {
             assertEquals(null, status(timeout = "not a number").timeoutMillis)
         }
+
+        @Test
+        fun `can only be changed while the app can write directly`() {
+            assertFalse(status(canWrite = false).canChangeTimeout)
+            assertTrue(status(canWrite = true).canChangeTimeout)
+        }
     }
 
     @Nested

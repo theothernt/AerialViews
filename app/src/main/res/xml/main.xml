@@ -18,12 +18,19 @@
 
     <PreferenceCategory app:title="@string/category_actions">
         <Preference
+            app:key="change_default_screensaver"
+            app:title="@string/settings_default_screensaver_title"
+            app:fragment="com.neilturner.aerialviews.ui.settings.DefaultScreensaverFragment"/>
+
+        <Preference
             app:key="preview_screensaver"
             app:title="@string/settings_preview_screensaver" />
 
+        <!--
         <Preference
             app:key="system_options"
             app:title="@string/settings_system_options" />
+        -->
     </PreferenceCategory>
 
 </PreferenceScreen>
