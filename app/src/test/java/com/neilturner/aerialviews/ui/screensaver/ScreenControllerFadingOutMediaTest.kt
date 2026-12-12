@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import kotlin.random.Random
 
 /**
  * Who gets told the media is fading out.
@@ -95,7 +96,8 @@ class ScreenControllerFadingOutMediaTest {
     @Test
     fun `xml mode flags its own view and leaves the store alone`() {
         GeneralPrefs.useComposeScreensaver = false
-        val controller = ScreenController(context)
+        // Fixed above the 10% rollout threshold, so the XML engine is never sampled into Compose.
+        val controller = ScreenController(context, FadingFixedRandom(0.99f))
         controller.startItem()
 
         val overlays = controller.xmlMetadataOverlays()
@@ -109,4 +111,13 @@ class ScreenControllerFadingOutMediaTest {
         assertTrue("the View metadata overlay was not flagged", overlays.all { it.isFadingOutMedia })
         assertFalse("the xml engine must not touch the compose store", controller.fadingOutMedia)
     }
+}
+
+/** A [Random] whose every draw is [value], for pinning the Compose rollout decision in tests. */
+private class FadingFixedRandom(
+    private val value: Float,
+) : Random() {
+    override fun nextBits(bitCount: Int): Int = 0
+
+    override fun nextFloat(): Float = value
 }

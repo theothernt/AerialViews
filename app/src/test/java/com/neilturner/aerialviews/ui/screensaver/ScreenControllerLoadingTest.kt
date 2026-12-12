@@ -25,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.random.Random
 
 /**
  * Covers the loading indicator across both engines.
@@ -60,7 +61,8 @@ class ScreenControllerLoadingTest {
 
     private fun controller(composeEngine: Boolean): ScreenController {
         GeneralPrefs.useComposeScreensaver = composeEngine
-        return ScreenController(context)
+        // Fixed above the 10% rollout threshold, so the XML engine is never sampled into Compose.
+        return ScreenController(context, LoadingFixedRandom(0.99f))
     }
 
     private fun View.selfAndDescendants(): Sequence<View> =
@@ -162,4 +164,13 @@ class ScreenControllerLoadingTest {
             controller.composeIndicators().size,
         )
     }
+}
+
+/** A [Random] whose every draw is [value], for pinning the Compose rollout decision in tests. */
+private class LoadingFixedRandom(
+    private val value: Float,
+) : Random() {
+    override fun nextBits(bitCount: Int): Int = 0
+
+    override fun nextFloat(): Float = value
 }

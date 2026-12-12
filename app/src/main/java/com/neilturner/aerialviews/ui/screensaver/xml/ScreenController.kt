@@ -105,6 +105,7 @@ import kotlinx.coroutines.runBlocking
 import me.kosert.flowbus.GlobalBus
 import timber.log.Timber
 import kotlin.math.abs
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
 enum class BlackOutSource {
@@ -116,6 +117,7 @@ enum class BlackOutSource {
 
 class ScreenController(
     val context: Context,
+    private val random: Random = Random.Default,
 ) : OnVideoPlayerEventListener,
     OnImagePlayerEventListener {
     private val mainScope = CoroutineScope(Dispatchers.Main)
@@ -144,8 +146,11 @@ class ScreenController(
     private val progressBarLocation = GeneralPrefs.progressBarLocation ?: ProgressBarLocation.DISABLED
     private val progressBarOpacity = GeneralPrefs.progressBarOpacity.toFloat() / 100
 
-    // Which engine draws the overlays, and the state the Compose layer observes
-    private val useComposeOverlays = GeneralPrefs.useComposeScreensaver
+    // Which engine draws the overlays, and the state the Compose layer observes. The Compose
+    // engine also runs in ~10% of sessions where the setting is off, so it gets real-world
+    // coverage (and the analytics tags below attribute crashes to the engine that actually ran).
+    private val useComposeOverlays =
+        GeneralPrefs.useComposeScreensaver || random.nextFloat() < 0.10f
     private val enabledOverlays = EnabledOverlays.types(context)
     private val slotPrefs = SlotHelper.slotPrefs(context)
     private val fadeCorners = GeneralPrefs.overlayFadeCornersSelection
