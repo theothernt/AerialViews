@@ -1674,4 +1674,18 @@
         <item>270</item>
     </string-array>
     <string name="portrait_rotation_default" translatable="false">0</string>
+
+    <!-- Idle timeout choices in milliseconds. Labels are built from the minutes plurals. -->
+    <string-array name="default_screensaver_timeout_values" translatable="false">
+        <item>360000</item>
+        <item>480000</item>
+        <item>600000</item>
+        <item>900000</item>
+        <item>1200000</item>
+        <item>1800000</item>
+        <item>2700000</item>
+        <item>3600000</item>
+        <!-- Integer.MAX_VALUE, which is what Android TV writes for "Sleep: Never". -->
+        <item>2147483647</item>
+    </string-array>
 </resources>

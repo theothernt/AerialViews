@@ -31,6 +31,33 @@ object DialogHelper {
         }
     }
 
+    /**
+     * Asks before an action that changes something outside the app.
+     *
+     * Cancel takes the initial focus, so a stray OK press on a remote cannot commit the change.
+     */
+    fun confirm(
+        context: Context,
+        title: String,
+        message: String,
+        positiveLabel: String,
+        onConfirm: () -> Unit,
+    ) {
+        val dialog =
+            AlertDialog
+                .Builder(context)
+                .setTitle(title)
+                .setMessage(message)
+                .setNegativeButton(R.string.button_cancel, null)
+                .setPositiveButton(positiveLabel) { _, _ -> onConfirm() }
+                .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.requestFocus()
+        }
+        dialog.show()
+    }
+
     fun progressDialog(
         context: Context,
         loadingMessage: String,

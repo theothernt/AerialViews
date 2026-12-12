@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The ADB identity is a shell-equivalent credential: once the user approves it in the
+    "Allow USB debugging?" dialog, adbd trusts it permanently. It must never leave the device.
+-->
+<full-backup-content>
+    <exclude
+        domain="file"
+        path="aerialviews-adb.key" />
+    <exclude
+        domain="file"
+        path="aerialviews-adb.key.pub" />
+    <exclude
+        domain="file"
+        path="aerialviews-adb.der" />
+    <exclude
+        domain="file"
+        path="aerialviews-adb.key.tmp" />
+    <exclude
+        domain="file"
+        path="aerialviews-adb.key.pub.tmp" />
+    <exclude
+        domain="file"
+        path="aerialviews-adb.der.tmp" />
+</full-backup-content>

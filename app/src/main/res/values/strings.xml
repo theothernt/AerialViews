@@ -1030,4 +1030,74 @@
     <string name="update_unknown_sources_title">Allow installation</string>
     <string name="update_unknown_sources_message">Aerial Views needs permission to install apps. Enable \"Install unknown apps\" for Aerial Views, then check for updates again.</string>
 
+    <!-- Main / Settings / Default screensaver -->
+    <string name="settings_default_screensaver_title">Default Screensaver</string>
+    <string name="settings_default_screensaver_summary">Set Aerial Views as the default screensaver and change the idle timeout</string>
+
+    <string name="category_default_screensaver">Screensaver</string>
+    <string name="category_default_screensaver_timeout">Idle timeout</string>
+
+    <string name="default_screensaver_status_title">Status</string>
+    <string name="default_screensaver_status_default">Aerial Views is your default screensaver</string>
+    <string name="default_screensaver_status_disabled">Aerial Views is selected, but the screensaver is switched off</string>
+    <string name="default_screensaver_status_not_default">Aerial Views is not your default screensaver</string>
+    <string name="default_screensaver_status_unavailable">The Aerial Views screensaver is not available on this device</string>
+
+    <string name="default_screensaver_authorise_title">Allow changes</string>
+    <string name="default_screensaver_authorise_summary">Give Aerial Views permission to change the screensaver settings on this device</string>
+
+    <string name="default_screensaver_set_title">Set as default screensaver</string>
+    <string name="default_screensaver_set_summary">Start Aerial Views when this device is idle</string>
+
+    <string name="default_screensaver_restore_title">Restore previous screensaver</string>
+    <string name="default_screensaver_restore_summary">Put back the screensaver from before Aerial Views changed it</string>
+
+    <string name="default_screensaver_timeout_current_title">Current idle timeout</string>
+    <string name="default_screensaver_timeout_unset">Not set (device default)</string>
+    <string name="default_screensaver_timeout_seconds">%d seconds</string>
+    <string name="default_screensaver_timeout_never">Never</string>
+
+    <string name="default_screensaver_timeout_set_title">Change idle timeout</string>
+    <string name="default_screensaver_timeout_set_summary">How long the device waits before the screensaver starts</string>
+    <string name="default_screensaver_timeout_dialog_title">Idle timeout</string>
+
+    <string name="default_screensaver_timeout_note_title">Six minutes or longer</string>
+    <string name="default_screensaver_timeout_note_summary">Google TV 12 and later will not start a screensaver sooner than six minutes after the screen turns off</string>
+
+    <plurals name="default_screensaver_timeout_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+
+    <string name="default_screensaver_authorise_dialog_title">Allow Aerial Views to change the screensaver settings?</string>
+    <string name="default_screensaver_authorise_dialog_message">Aerial Views connects to this device over ADB to give itself permission to change the screensaver settings. This device must already be listening for ADB connections on port 5555.\n\nA system dialog asking \"Allow USB debugging?\" will appear. Choose \"Always allow\" and then OK.</string>
+    <string name="default_screensaver_authorise_dialog_positive">Continue</string>
+
+    <string name="default_screensaver_restore_dialog_title">Restore the previous screensaver?</string>
+    <string name="default_screensaver_restore_dialog_message">This puts back the screensaver from before Aerial Views changed it. The idle timeout is left as it is.</string>
+    <string name="default_screensaver_restore_dialog_stale">The screensaver has been changed elsewhere since Aerial Views last changed it, so restoring will overwrite that change.</string>
+
+    <string name="default_screensaver_progress_authorising">Waiting for ADB approval…</string>
+    <string name="default_screensaver_progress_applying">Applying changes…</string>
+
+    <string name="default_screensaver_error_title">Default screensaver</string>
+    <string name="default_screensaver_result_applied">Changes applied</string>
+    <string name="default_screensaver_result_unchanged">Already set up that way</string>
+    <string name="default_screensaver_result_invalid_component">That is not a valid screensaver</string>
+    <string name="default_screensaver_result_not_installed">That screensaver is no longer available on this device</string>
+    <string name="default_screensaver_result_invalid_timeout">That is not a valid idle timeout</string>
+    <string name="default_screensaver_result_no_snapshot">There is nothing to restore</string>
+    <string name="default_screensaver_result_snapshot_uninstalled">The previous screensaver is no longer installed, so it cannot be restored</string>
+    <string name="default_screensaver_result_write_rejected">The device accepted the change, but it did not take effect</string>
+    <string name="default_screensaver_result_permission_denied">Aerial Views is not allowed to change these settings</string>
+    <string name="default_screensaver_result_transport_error">The change could not be sent to the device</string>
+
+    <string name="default_screensaver_adb_pairing_required">This device needs wireless debugging paired before it can be used</string>
+    <string name="default_screensaver_adb_prompt_pending">Approve the \"Allow USB debugging?\" prompt to continue</string>
+    <string name="default_screensaver_adb_key_rejected">This device refused the ADB key from Aerial Views</string>
+    <string name="default_screensaver_adb_no_listener">Could not reach ADB on this device. Make sure it is listening for connections on port 5555</string>
+    <string name="default_screensaver_adb_timeout">The ADB connection timed out. Try again</string>
+    <string name="default_screensaver_adb_shell_unusable">Connected to ADB, but the shell did not respond</string>
+    <string name="default_screensaver_adb_unknown">ADB could not be used on this device</string>
+
 </resources>

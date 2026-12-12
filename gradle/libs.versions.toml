@@ -35,6 +35,10 @@ okhttp = "5.5.1"
 retrofit = "3.0.0"
 
 smbj = "0.15.0"
+# Gradle resolves this single version for both smbj (Samba) and libadb, so both share the same BC
+# provider
+bouncycastle = "1.87"
+libadb = "3.1.1"
 media3-exoplayer = "1.11.1"
 flowbus = "1.1"
 kotpref = "2.13.2"
@@ -125,6 +129,10 @@ coil-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", versio
 coil-gif = { group = "io.coil-kt.coil3", name = "coil-gif", version.ref = "coil3" }
 
 smbj = { group = "com.hierynomus", name = "smbj", version.ref = "smbj" }
+
+libadb-android = { group = "com.github.MuntashirAkon", name = "libadb-android", version.ref = "libadb" }
+bouncycastle-bcprov = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
+bouncycastle-bcpkix = { group = "org.bouncycastle", name = "bcpkix-jdk18on", version.ref = "bouncycastle" }
 
 timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "timber" }
 slf4j-simple = { group = "org.slf4j", name = "slf4j-simple", version.ref = "slf4j" }
