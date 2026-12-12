@@ -163,7 +163,7 @@ internal object ImagePlayerHelper {
         }
     }
 
-    private fun getWebDavValidateSslFromUri(uri: Uri): Boolean {
+    internal fun getWebDavValidateSslFromUri(uri: Uri): Boolean {
         val host = uri.host?.lowercase() ?: return true
         val port = if (uri.port == -1) null else uri.port
 
@@ -325,7 +325,7 @@ internal object ImagePlayerHelper {
         }
     }
 
-    private data class SambaParams(
+    internal data class SambaParams(
         val hostName: String,
         val shareName: String,
         val path: String,
@@ -335,7 +335,7 @@ internal object ImagePlayerHelper {
         val config: com.hierynomus.smbj.SmbConfig,
     )
 
-    private fun parseSambaParams(uri: Uri): SambaParams {
+    internal fun parseSambaParams(uri: Uri): SambaParams {
         val hostName = uri.host.orEmpty()
         val (userName, password) = SambaHelper.parseUserInfo(uri)
         val domainName = uri.getQueryParameter("domain").orEmpty().ifEmpty { "WORKGROUP" }
@@ -352,7 +352,7 @@ internal object ImagePlayerHelper {
         return SambaParams(hostName, shareName, path, userName, password, domainName, config)
     }
 
-    private fun connectSamba(
+    internal fun connectSamba(
         smbClient: SMBClient,
         hostName: String,
         shareName: String,

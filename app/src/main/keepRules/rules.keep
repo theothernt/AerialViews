@@ -80,6 +80,15 @@
 -keep class com.neilturner.aerialviews.data.**_Impl { *; }
 -keep class com.neilturner.aerialviews.data.*Entity { *; }
 
+# metadata-extractor
+# The library ships no consumer rules. It builds directories reflectively from
+# the TIFF handler (DirectoryTiffHandler.pushDirectory calls newInstance()), so a
+# stripped no-arg constructor looks exactly like "no metadata in this file".
+-keepclassmembers class com.drew.metadata.** extends com.drew.metadata.Directory {
+    public <init>();
+}
+-dontwarn com.adobe.xmp.**
+
 -dontwarn org.apache.log4j.Level
 -dontwarn org.apache.log4j.Logger
 -dontwarn org.apache.log4j.Priority

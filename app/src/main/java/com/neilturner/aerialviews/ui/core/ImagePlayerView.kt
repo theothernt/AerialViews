@@ -22,6 +22,7 @@ import com.neilturner.aerialviews.models.enums.PhotoScale
 import com.neilturner.aerialviews.models.enums.ProgressBarLocation
 import com.neilturner.aerialviews.models.enums.ProgressBarType
 import com.neilturner.aerialviews.models.prefs.GeneralPrefs
+import com.neilturner.aerialviews.models.videos.AerialExifMetadata
 import com.neilturner.aerialviews.models.videos.AerialMedia
 import com.neilturner.aerialviews.services.InputStreamFetcher
 import com.neilturner.aerialviews.ui.controls.ProgressBarEvent
@@ -29,6 +30,10 @@ import com.neilturner.aerialviews.ui.controls.ProgressState
 import com.neilturner.aerialviews.ui.core.ImagePlayerHelper.buildGifDecoder
 import com.neilturner.aerialviews.ui.core.ImagePlayerHelper.buildOkHttpClient
 import com.neilturner.aerialviews.ui.helpers.BitmapHelper
+import com.neilturner.aerialviews.ui.helpers.ExifMetadata
+import com.neilturner.aerialviews.ui.helpers.HeifExifLocator
+import com.neilturner.aerialviews.ui.helpers.ImageFormat
+import com.neilturner.aerialviews.ui.helpers.PngExifLocator
 import com.neilturner.aerialviews.ui.screensaver.xml.ScreenController
 import com.neilturner.aerialviews.utils.FirebaseHelper
 import com.neilturner.aerialviews.utils.filename
@@ -159,15 +164,8 @@ class ImagePlayerView : FrameLayout {
                 }
                 stream.unread(headerBytes, 0, headerLength)
 
-                val exifMetadata = BitmapHelper.extractExifMetadataFromHeader(headerBytes, headerLength)
-
-                if (media.source != AerialMediaSource.IMMICH) {
-                    media.metadata.exif.date = exifMetadata.date
-                    media.metadata.exif.offset = exifMetadata.offset
-                    media.metadata.exif.latitude = exifMetadata.latitude
-                    media.metadata.exif.longitude = exifMetadata.longitude
-                    media.metadata.exif.description = exifMetadata.description
-                }
+                val exifMetadata = readExifMetadata(media, headerBytes, headerLength)
+                media.metadata.exif.applyExif(exifMetadata)
 
                 Timber.d(
                     "ImagePlayerView: Extracted EXIF in ${System.currentTimeMillis() - totalStartTime}ms...",
@@ -187,6 +185,31 @@ class ImagePlayerView : FrameLayout {
                 stream.closeQuietly()
                 onPlayerError()
             }
+        }
+    }
+
+    /**
+     * HEIF/AVIF and PNG keep their metadata away from the start of the file, so the buffered prefix
+     * cannot reach it. Those go back to the file with ranged reads; everything else reads the prefix.
+     */
+    private fun readExifMetadata(
+        media: AerialMedia,
+        headerBytes: ByteArray,
+        headerLength: Int,
+    ): ExifMetadata =
+        when (BitmapHelper.detectImageFormat(headerBytes, headerLength)) {
+            ImageFormat.HEIF -> readRangedExif(media) { HeifExifLocator.findExifPayload(it) }
+            ImageFormat.PNG -> readRangedExif(media) { PngExifLocator.findExifPayload(it) }
+            ImageFormat.OTHER -> BitmapHelper.extractMetadata(headerBytes, headerLength)
+        }
+
+    private fun readRangedExif(
+        media: AerialMedia,
+        locatePayload: (RangedSource) -> ByteArray?,
+    ): ExifMetadata {
+        val source = RangedSources.open(context, media) ?: return ExifMetadata()
+        return source.use { ranged ->
+            locatePayload(ranged)?.let { BitmapHelper.extractMetadataFromTiffPayload(it) } ?: ExifMetadata()
         }
     }
 
@@ -433,4 +456,16 @@ class ImagePlayerView : FrameLayout {
 
         fun onImagePrepared()
     }
+}
+
+/**
+ * Applies metadata read from the file without discarding what the provider already supplied: a photo
+ * with no Exif description keeps the title the provider gave it.
+ */
+internal fun AerialExifMetadata.applyExif(metadata: ExifMetadata) {
+    metadata.date?.let { date = it }
+    metadata.offset?.let { offset = it }
+    metadata.latitude?.let { latitude = it }
+    metadata.longitude?.let { longitude = it }
+    metadata.description?.let { description = it }
 }

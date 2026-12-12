@@ -1,10 +1,23 @@
 package com.neilturner.aerialviews.ui.helpers
 
-import androidx.exifinterface.media.ExifInterface
+import com.drew.imaging.FileType
+import com.drew.imaging.FileTypeDetector
+import com.drew.imaging.ImageMetadataReader
+import com.drew.imaging.heif.HeifMetadataReader
+import com.drew.imaging.jpeg.JpegMetadataReader
+import com.drew.imaging.png.PngMetadataReader
+import com.drew.imaging.webp.WebpMetadataReader
+import com.drew.lang.ByteArrayReader
+import com.drew.metadata.Directory
+import com.drew.metadata.Metadata
+import com.drew.metadata.exif.ExifDirectoryBase
+import com.drew.metadata.exif.ExifIFD0Directory
+import com.drew.metadata.exif.ExifReader
+import com.drew.metadata.exif.ExifSubIFDDirectory
+import com.drew.metadata.exif.GpsDirectory
 import io.ktor.utils.io.charsets.forName
 import timber.log.Timber
 import java.io.ByteArrayInputStream
-import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
@@ -16,47 +29,127 @@ data class ExifMetadata(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val description: String? = null,
-    val orientation: Int = ExifInterface.ORIENTATION_UNDEFINED,
 )
+
+internal enum class ImageFormat { HEIF, PNG, OTHER }
 
 object BitmapHelper {
     internal const val HEADER_BUFFER_SIZE = 512 * 1024 // 512KB - enough for EXIF and image header
 
-    fun extractExifMetadataFromHeader(
-        headerBytes: ByteArray,
-        headerLength: Int,
+    /** Sniffs the container from the start of a file, to pick between the prefix and ranged reads. */
+    internal fun detectImageFormat(
+        bytes: ByteArray,
+        length: Int = bytes.size,
+    ): ImageFormat =
+        when (detectFileType(bytes, length)) {
+            FileType.Heif, FileType.Avif -> ImageFormat.HEIF
+            FileType.Png -> ImageFormat.PNG
+            else -> ImageFormat.OTHER
+        }
+
+    private fun detectFileType(
+        bytes: ByteArray,
+        length: Int,
+    ): FileType? =
+        try {
+            FileTypeDetector.detectFileType(ByteArrayInputStream(bytes, 0, length))
+        } catch (ex: Exception) {
+            Timber.w(ex, "BitmapHelper: could not detect file type: ${ex.message}")
+            null
+        }
+
+    /**
+     * Reads metadata from an image file held in memory. [length] may be shorter than the array when
+     * only a prefix of the file was buffered; formats whose metadata sits at the end of the file
+     * (HEIC/AVIF) need the whole file and are normally handled by the ranged readers instead.
+     */
+    fun extractMetadata(
+        bytes: ByteArray,
+        length: Int = bytes.size,
+    ): ExifMetadata {
+        if (length <= 0) return ExifMetadata()
+        return guarded("image") { readMetadata(bytes, length) }
+    }
+
+    /** Reads metadata from a raw TIFF/EXIF payload, such as an Exif item lifted out of a HEIF file. */
+    fun extractMetadataFromTiffPayload(payload: ByteArray): ExifMetadata {
+        if (payload.isEmpty()) return ExifMetadata()
+        return guarded("exif payload") {
+            Metadata().also { ExifReader().extract(ByteArrayReader(payload), it) }
+        }
+    }
+
+    private fun readMetadata(
+        bytes: ByteArray,
+        length: Int,
+    ): Metadata {
+        // A fresh stream per reader: detection and every reader below mark and reset.
+        val stream = { ByteArrayInputStream(bytes, 0, length) }
+        return when (detectFileType(bytes, length)) {
+            FileType.Jpeg -> JpegMetadataReader.readMetadata(stream())
+            FileType.Png -> PngMetadataReader.readMetadata(stream())
+            FileType.WebP -> WebpMetadataReader.readMetadata(stream())
+            FileType.Heif, FileType.Avif -> HeifMetadataReader.readMetadata(stream())
+            FileType.Gif -> Metadata()
+            else -> ImageMetadataReader.readMetadata(stream(), length.toLong())
+        }
+    }
+
+    // Throwable rather than Exception: a malformed item location box asks for an allocation that
+    // throws OutOfMemoryError, which would otherwise take the screensaver down with it.
+    private inline fun guarded(
+        source: String,
+        read: () -> Metadata,
     ): ExifMetadata =
         try {
-            if (headerLength <= 0) return ExifMetadata()
-            extractMetadata { ByteArrayInputStream(headerBytes, 0, headerLength) }
-        } catch (ex: Exception) {
-            Timber.e(ex, "BitmapHelper: Exception in extractExifMetadataFromHeader: ${ex.message}")
+            val metadata = read()
+            logDirectoryErrors(source, metadata)
+            metadata.toExifMetadata()
+        } catch (t: Throwable) {
+            Timber.e(t, "BitmapHelper: metadata extraction failed for $source: ${t.message}")
             ExifMetadata()
         }
 
-    private fun extractMetadata(openInputStream: () -> InputStream?): ExifMetadata =
-        try {
-            openInputStream()?.use { stream ->
-                val exif = ExifInterface(stream)
-                val description = extractExifDescription(exif)
-                ExifMetadata(
-                    date = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) ?: exif.getAttribute(ExifInterface.TAG_DATETIME),
-                    offset = exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL) ?: exif.getAttribute(ExifInterface.TAG_OFFSET_TIME),
-                    latitude = exif.latLong?.getOrNull(0),
-                    longitude = exif.latLong?.getOrNull(1),
-                    description = description,
-                    orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED),
-                )
-            } ?: ExifMetadata()
-        } catch (_: Exception) {
-            ExifMetadata()
+    private fun logDirectoryErrors(
+        source: String,
+        metadata: Metadata,
+    ) {
+        if (!metadata.hasErrors()) return
+        val errors = metadata.directories.flatMap { it.errors.toList() }
+        if (errors.isNotEmpty()) {
+            Timber.w("BitmapHelper: metadata errors for $source: ${errors.joinToString("; ")}")
         }
+    }
 
-    private fun extractExifDescription(exif: ExifInterface): String? {
+    private fun Metadata.toExifMetadata(): ExifMetadata {
+        val ifd0 = getFirstDirectoryOfType(ExifIFD0Directory::class.java)
+        val subIfd = getFirstDirectoryOfType(ExifSubIFDDirectory::class.java)
+        val location = getFirstDirectoryOfType(GpsDirectory::class.java)?.geoLocation
+
+        return ExifMetadata(
+            date = rawString(subIfd, ExifDirectoryBase.TAG_DATETIME_ORIGINAL) ?: rawString(ifd0, ExifDirectoryBase.TAG_DATETIME),
+            offset = rawString(subIfd, ExifDirectoryBase.TAG_TIME_ZONE_ORIGINAL) ?: rawString(subIfd, ExifDirectoryBase.TAG_TIME_ZONE),
+            latitude = location?.latitude,
+            longitude = location?.longitude,
+            description = extractExifDescription(ifd0, subIfd),
+        )
+    }
+
+    // getString returns the raw tag value, which is what DateHelper.parseExifDate expects:
+    // "yyyy:MM:dd HH:mm:ss" for a date and "+01:00" for an offset.
+    private fun rawString(
+        directory: Directory?,
+        tag: Int,
+    ): String? = directory?.getString(tag)?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun extractExifDescription(
+        ifd0: ExifIFD0Directory?,
+        subIfd: ExifSubIFDDirectory?,
+    ): String? {
         val imageDescription =
             decodeExifText(
-                exif = exif,
-                tag = ExifInterface.TAG_IMAGE_DESCRIPTION,
+                directory = ifd0,
+                tag = ExifDirectoryBase.TAG_IMAGE_DESCRIPTION,
                 hasUserCommentPrefix = false,
             )
         sanitizeExifDescription(imageDescription)?.let { return it }
@@ -65,8 +158,8 @@ object BitmapHelper {
 
         val userComment =
             decodeExifText(
-                exif = exif,
-                tag = ExifInterface.TAG_USER_COMMENT,
+                directory = subIfd ?: ifd0,
+                tag = ExifDirectoryBase.TAG_USER_COMMENT,
                 hasUserCommentPrefix = true,
             )
         return sanitizeExifDescription(userComment)
@@ -85,16 +178,16 @@ object BitmapHelper {
     }
 
     private fun decodeExifText(
-        exif: ExifInterface,
-        tag: String,
+        directory: Directory?,
+        tag: Int,
         hasUserCommentPrefix: Boolean,
     ): String? {
-        val rawBytes = exif.getAttributeBytes(tag)
+        val rawBytes = directory?.getByteArray(tag)
         val decoded =
             if (rawBytes != null) {
                 if (hasUserCommentPrefix) decodeUserComment(rawBytes) else decodeBestEffort(rawBytes)
             } else {
-                exif.getAttribute(tag)
+                directory?.getString(tag)
             }
         return decoded?.trim()?.trimEnd('\u0000')?.takeIf { it.isNotBlank() }
     }
