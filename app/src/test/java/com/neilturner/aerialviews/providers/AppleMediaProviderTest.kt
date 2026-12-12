@@ -5,8 +5,8 @@ import com.neilturner.aerialviews.models.enums.AerialMediaSource
 
 internal class AppleMediaProviderTest :
     BundledVideosProviderContract(
-        videosResId = R.raw.tvos26,
-        stringsResId = R.raw.tvos26_strings,
+        videosResId = R.raw.tvos27,
+        stringsResId = R.raw.tvos27_strings,
         expectedSource = AerialMediaSource.APPLE,
         dayFilenameFor1080Sdr = "day_sdr",
         createProvider = { context, prefs -> AppleMediaProvider(context, prefs) },
