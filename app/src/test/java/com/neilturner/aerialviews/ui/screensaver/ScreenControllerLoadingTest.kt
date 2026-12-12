@@ -132,6 +132,18 @@ class ScreenControllerLoadingTest {
     }
 
     @Test
+    fun `a resuming status shows the position within the playlist in xml mode`() {
+        val controller = controller(composeEngine = false)
+
+        controller.onLoadingStatus(LoadingStatus.RESUMING(position = 12, total = 203))
+
+        assertEquals(
+            context.getString(R.string.loading_resuming, 12, 203),
+            (controller.xmlLabel() as android.widget.TextView).text,
+        )
+    }
+
+    @Test
     fun `the XML spinner is still driven by media statuses in xml mode`() {
         val controller = controller(composeEngine = false)
 

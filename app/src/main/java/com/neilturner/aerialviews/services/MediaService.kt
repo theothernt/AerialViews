@@ -27,6 +27,7 @@ import com.neilturner.aerialviews.models.prefs.SambaMediaPrefs
 import com.neilturner.aerialviews.models.prefs.SambaMediaPrefs2
 import com.neilturner.aerialviews.models.prefs.WebDavMediaPrefs
 import com.neilturner.aerialviews.models.prefs.WebDavMediaPrefs2
+import com.neilturner.aerialviews.models.resumeDisplayPosition
 import com.neilturner.aerialviews.models.videos.AerialMedia
 import com.neilturner.aerialviews.providers.AmazonMediaProvider
 import com.neilturner.aerialviews.providers.AppleMediaProvider
@@ -149,7 +150,13 @@ class MediaService(
                 if (cacheRepo != null && cacheRepo.isCacheValid(settingsHash, filter)) {
                     val cached = cacheRepo.getCachedPlaylist(filter)
                     if (cached != null) {
-                        onStatus(LoadingStatus.RESUMING)
+                        val playlist = cached.mediaPlaylist
+                        onStatus(
+                            LoadingStatus.RESUMING(
+                                position = resumeDisplayPosition(playlist.currentPosition, playlist.size),
+                                total = playlist.size,
+                            ),
+                        )
                         Timber.i("MediaService: USING CACHED PLAYLIST")
                         return@withContext cached
                     } else {

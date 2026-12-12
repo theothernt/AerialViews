@@ -11,6 +11,17 @@ import org.junit.jupiter.api.Test
 
 internal class MediaPlaylistTest {
     @Test
+    fun `resume display position is the next item pre-increment will play`() {
+        assertEquals(1, resumeDisplayPosition(currentPosition = -1, total = 203))
+        assertEquals(2, resumeDisplayPosition(currentPosition = 0, total = 203))
+        assertEquals(12, resumeDisplayPosition(currentPosition = 10, total = 203))
+        assertEquals(13, resumeDisplayPosition(currentPosition = 11, total = 203))
+        assertEquals(203, resumeDisplayPosition(currentPosition = 201, total = 203))
+        assertEquals(1, resumeDisplayPosition(currentPosition = 202, total = 203))
+        assertEquals(0, resumeDisplayPosition(currentPosition = 0, total = 0))
+    }
+
+    @Test
     fun `nextItem starts after saved current position`() {
         val first = testMedia()
         val second = testMedia()

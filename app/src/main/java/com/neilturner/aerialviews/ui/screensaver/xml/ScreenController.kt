@@ -1502,9 +1502,21 @@ class ScreenController(
     internal fun onLoadingStatus(status: LoadingStatus) {
         setLoadingText(
             when (status) {
-                LoadingStatus.RESUMING -> resources.getString(R.string.loading_resuming)
-                LoadingStatus.BUILDING -> resources.getString(R.string.loading_building)
-                LoadingStatus.LOADING -> resources.getString(R.string.loading_title)
+                is LoadingStatus.RESUMING -> {
+                    if (status.total > 0) {
+                        resources.getString(R.string.loading_resuming, status.position, status.total)
+                    } else {
+                        resources.getString(R.string.loading_title)
+                    }
+                }
+
+                LoadingStatus.BUILDING -> {
+                    resources.getString(R.string.loading_building)
+                }
+
+                LoadingStatus.LOADING -> {
+                    resources.getString(R.string.loading_title)
+                }
             },
         )
         setLoadingSpinnerVisible(true)
