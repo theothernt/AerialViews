@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Binder
 import android.os.Process
+import com.neilturner.aerialviews.utils.PlatformCrashGuard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,6 +45,11 @@ class TestConfigReceiver : BroadcastReceiver() {
             return
         }
 
+        intent.getStringExtra(EXTRA_CRASH)?.let { name ->
+            throwTestCrash(name)
+            return
+        }
+
         val json =
             intent.getStringExtra(EXTRA_JSON)
                 ?: intent.getStringExtra(EXTRA_PATH)?.let { path -> readConfig(context, path) }
@@ -70,6 +76,45 @@ class TestConfigReceiver : BroadcastReceiver() {
             Timber.e(ex, "TestConfigReceiver: failed to apply config")
         }
     }
+
+    /**
+     * Throws a platform crash on a worker thread so that [PlatformCrashGuard] can be checked on a
+     * real device. Only reachable in a build made with `-PtestConfig=true`, and only from the
+     * shell. The guard is put back on top here first, exactly as the dream does before it releases
+     * its players, so Crashlytics sits below the guard when the crash is thrown.
+     */
+    private fun throwTestCrash(name: String) {
+        if (name != CRASH_AUDIO_PORT) {
+            Timber.e("TestConfigReceiver: unknown crash '$name'")
+            return
+        }
+
+        PlatformCrashGuard.install()
+        Timber.i("TestConfigReceiver: crash chain %s", PlatformCrashGuard.chainDescription())
+        Timber.i("TestConfigReceiver: throwing the audio port crash on a worker thread")
+        Thread({ throw audioPortCrash() }, "test-audio-port").start()
+    }
+
+    // Same shape as the framework bug: an NPE with no app frame, thrown on the audio port handler
+    // thread when AudioManager's listener has already been cleared.
+    private fun audioPortCrash(): NullPointerException =
+        NullPointerException(
+            "Attempt to invoke interface method 'void android.media.AudioManager\$OnAudioPortUpdateListener" +
+                ".onAudioPatchListUpdate(android.media.AudioPatch[])' on a null object reference",
+        ).apply {
+            stackTrace =
+                arrayOf(
+                    StackTraceElement(
+                        "android.media.AudioPortEventHandler\$1",
+                        "handleMessage",
+                        "AudioPortEventHandler.java",
+                        122,
+                    ),
+                    StackTraceElement("android.os.Handler", "dispatchMessage", "Handler.java", 107),
+                    StackTraceElement("android.os.Looper", "loop", "Looper.java", 214),
+                    StackTraceElement("android.os.HandlerThread", "run", "HandlerThread.java", 67),
+                )
+        }
 
     private fun readConfig(
         context: Context,
@@ -107,5 +152,7 @@ class TestConfigReceiver : BroadcastReceiver() {
         const val EXTRA_JSON = "json"
         const val EXTRA_PATH = "path"
         const val EXTRA_PARTIAL = "partial"
+        const val EXTRA_CRASH = "crash"
+        const val CRASH_AUDIO_PORT = "audioPort"
     }
 }

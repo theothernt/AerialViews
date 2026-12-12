@@ -9,6 +9,10 @@ private const val LAUNCH_SOURCE_FRAME = "com.android.server.wm.ActivityTaskSuper
 private const val PAUSE_FRAME = "android.app.servertransaction.PauseActivityItem.postExecute"
 private const val MAX_CAUSE_DEPTH = 10
 
+private const val AUDIO_PORT_FRAME_CLASS_PREFIX = "android.media.AudioPortEventHandler\$"
+private const val AUDIO_PORT_FRAME_METHOD = "handleMessage"
+private const val AUDIO_PORT_LISTENER = "android.media.AudioManager\$OnAudioPortUpdateListener"
+
 // system_server calls setWorkSource() on its "*launch*" wake lock without checking that it is held,
 // and never acquires that lock when an activity pauses because the screen is turning off. When such
 // a pause still resumes a next activity - what happens when the screensaver hands over to an
@@ -36,64 +40,241 @@ internal fun isLaunchWakeLockBug(throwable: Throwable): Boolean {
     return rendered.contains(LAUNCH_SOURCE_FRAME) || rendered.contains(PAUSE_FRAME)
 }
 
+// The framework's AudioPortEventHandler delivers audio port and patch updates from its own
+// HandlerThread. AudioManager clears that listener in finish() when the last AudioDeviceCallback
+// unregisters, and an update that was already queued then dispatches into the null listener: an NPE
+// with no app frame, thrown on a thread that no app code can catch it on. ExoPlayer registers such
+// a callback for every player (AudioCapabilitiesReceiver) and drops it again in release(), so the
+// race appears when the screensaver releases its video and music players. The handler is static, so
+// a swallow costs audio routing updates for the rest of the process - playback itself is unaffected.
+internal fun isAudioPortHandlerBug(throwable: Throwable): Boolean {
+    if (throwable !is NullPointerException) return false
+    if (throwable.message?.contains(AUDIO_PORT_LISTENER) != true) return false
+    return throwable.stackTrace.any { frame ->
+        frame.className.startsWith(AUDIO_PORT_FRAME_CLASS_PREFIX) && frame.methodName == AUDIO_PORT_FRAME_METHOD
+    }
+}
+
+// The handler the guard passes a crash it does not swallow to: whatever was installed after it,
+// normally Crashlytics, or the platform handler while the guard is still the outermost one.
+internal fun nextHandlerFor(
+    current: Thread.UncaughtExceptionHandler?,
+    guard: Thread.UncaughtExceptionHandler,
+    knownNext: Thread.UncaughtExceptionHandler?,
+    platform: Thread.UncaughtExceptionHandler?,
+): Thread.UncaughtExceptionHandler? =
+    if (current === guard) {
+        knownNext ?: platform
+    } else {
+        current ?: platform
+    }
+
 object PlatformCrashGuard {
-    private const val MAX_SWALLOWED = 5
+    private enum class PlatformBug { WAKE_LOCK, AUDIO_PORT }
 
-    private var swallowed = 0
+    // The wake lock crash arrives after ActivityThread.main() has already unwound and taking the
+    // looper over is a big step, so it is only swallowed a few times. The audio port crash is
+    // swallowed every time with no cap: each one ends the framework's audio port handler thread, so
+    // it cannot repeat in a loop, and a teardown really can produce two of them milliseconds apart
+    // (the video player and then the music player both drop their audio device callback).
+    private const val MAX_WAKE_LOCK_SWALLOWED = 5
 
+    private val handler = Thread.UncaughtExceptionHandler { thread, throwable -> onUncaught(thread, throwable) }
+
+    // The crash this thread is already handling. Crashlytics records a crash and then hands it to
+    // the handler it replaced, which can be this guard: the same throwable must not be swallowed
+    // twice, or it would count twice and take the app down after a swallow.
+    private val handling = ThreadLocal<Throwable?>()
+
+    // The handler that was installed before the guard first ran. It is the platform's handler, so a
+    // crash that is not swallowed still ends the process the way the platform does it: log, crash
+    // dialog, kill. On a device where Crashlytics got in first it is Crashlytics instead.
+    @Volatile
+    private var previousHandler: Thread.UncaughtExceptionHandler? = null
+
+    // What is installed below the guard, normally Crashlytics. Crashes that are not swallowed go
+    // there, so real faults are still recorded as fatals.
+    @Volatile
+    private var nextHandler: Thread.UncaughtExceptionHandler? = null
+
+    private var hasInstalled = false
+    private var wakeLockSwallowed = 0
+
+    // Describes the handler chain, for the runtime test harness and bug reports.
+    internal fun chainDescription(): String {
+        val outermost = Thread.getDefaultUncaughtExceptionHandler() === handler
+        val next = nextHandler?.javaClass?.name ?: "none"
+        val previous = previousHandler?.javaClass?.name ?: "none"
+        return "outermost=$outermost next=$next previous=$previous"
+    }
+
+    /**
+     * Puts the guard on top of the crash handler chain, and does so again when something has been
+     * installed over it.
+     *
+     * Crashlytics installs its own handler from a background executor shortly after the process
+     * starts. Whichever handler is there at that moment becomes the one Crashlytics records a crash
+     * and then hands it to, so Crashlytics ends up outermost whenever it wins that race. Calling
+     * this again once the app is up - at dream start and again at dream stop - puts the guard back
+     * on top with Crashlytics below it, which is what makes a swallowed crash stay a non-fatal.
+     */
     fun install() {
-        val previous = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            if (!canSwallow(thread, throwable)) {
-                delegate(previous, thread, throwable)
-                return@setDefaultUncaughtExceptionHandler
+        val current = Thread.getDefaultUncaughtExceptionHandler()
+        if (!hasInstalled) {
+            previousHandler = current
+            hasInstalled = true
+        }
+        val next = nextHandlerFor(current, handler, nextHandler, previousHandler)
+        if (next !== nextHandler) {
+            // Worth a line: it says which handler a crash that is not swallowed will go to, which is
+            // how a field build shows whether Crashlytics ended up above or below the guard.
+            Timber.i("PlatformCrashGuard: installed with %s below it", next?.javaClass?.name ?: "nothing")
+        }
+        nextHandler = next
+        Thread.setDefaultUncaughtExceptionHandler(handler)
+    }
+
+    private fun onUncaught(
+        thread: Thread,
+        throwable: Throwable,
+    ) {
+        if (handling.get() === throwable) {
+            // A handler that wrapped the guard has already been offered this crash and recorded it,
+            // so let the process end the way the platform would instead of swallowing it again.
+            terminate(thread, throwable)
+            return
+        }
+
+        handling.set(throwable)
+        try {
+            if (!swallow(thread, throwable)) {
+                delegate(thread, throwable)
+                return
             }
-            swallow(throwable)
-            runMainLooper(thread, previous)
+            // The audio port crash is thrown on a framework handler thread, which just ends.
+            if (thread === Looper.getMainLooper().thread) {
+                // Taking the looper over is a new dispatch, not a nested delivery of this crash.
+                handling.remove()
+                runMainLooper(thread)
+            }
+        } finally {
+            handling.remove()
         }
     }
 
-    private fun canSwallow(
+    /**
+     * Takes ownership of a platform crash when the guard knows it. Returns false when the crash is
+     * not one the guard swallows, or when it has already used up its budget.
+     */
+    private fun swallow(
         thread: Thread,
         throwable: Throwable,
-    ): Boolean =
-        swallowed < MAX_SWALLOWED &&
-            thread === Looper.getMainLooper().thread &&
-            isLaunchWakeLockBug(throwable)
+    ): Boolean {
+        val bug = classify(throwable) ?: return false
+        if (!claimSwallow(thread, bug)) return false
 
-    private fun swallow(throwable: Throwable) {
-        swallowed++
-        Timber.e(throwable, "Ignoring platform wake lock crash ($swallowed of $MAX_SWALLOWED)")
-        FirebaseHelper.crashlyticsException(throwable, alwaysLog = true)
+        when (bug) {
+            PlatformBug.AUDIO_PORT -> {
+                Timber.e(throwable, "Ignoring platform audio port crash, audio routing updates stop until restart")
+            }
+
+            PlatformBug.WAKE_LOCK -> {
+                Timber.e(
+                    throwable,
+                    "Ignoring platform wake lock crash (%d of %d)",
+                    wakeLockSwallowed,
+                    MAX_WAKE_LOCK_SWALLOWED,
+                )
+            }
+        }
+        report(throwable)
+        return true
+    }
+
+    private fun classify(throwable: Throwable): PlatformBug? =
+        when {
+            isAudioPortHandlerBug(throwable) -> PlatformBug.AUDIO_PORT
+            isLaunchWakeLockBug(throwable) -> PlatformBug.WAKE_LOCK
+            else -> null
+        }
+
+    /** Checks the budget for this kind of crash and records the swallow when there is room left. */
+    private fun claimSwallow(
+        thread: Thread,
+        bug: PlatformBug,
+    ): Boolean =
+        when (bug) {
+            PlatformBug.AUDIO_PORT -> {
+                true
+            }
+
+            PlatformBug.WAKE_LOCK -> {
+                if (thread !== Looper.getMainLooper().thread || wakeLockSwallowed >= MAX_WAKE_LOCK_SWALLOWED) {
+                    false
+                } else {
+                    wakeLockSwallowed++
+                    true
+                }
+            }
+        }
+
+    // An uncaught handler must not throw: that would replace the crash that is being reported.
+    private fun report(throwable: Throwable) {
+        try {
+            FirebaseHelper.crashlyticsException(throwable, alwaysLog = true)
+        } catch (e: Exception) {
+            Timber.w(e, "Unable to record the platform crash with Crashlytics")
+        }
     }
 
     // The exception unwound ActivityThread.main(), so the main looper has to be taken over from
     // here or the thread dies with messages still queued.
-    private fun runMainLooper(
-        thread: Thread,
-        previous: Thread.UncaughtExceptionHandler?,
-    ) {
+    private fun runMainLooper(thread: Thread) {
         while (true) {
             try {
                 Looper.loop()
             } catch (throwable: Throwable) {
-                if (canSwallow(thread, throwable)) {
-                    swallow(throwable)
-                    continue
+                handling.set(throwable)
+                try {
+                    // The crash stays marked as handled while it is delegated: if Crashlytics hands
+                    // the same one back, it is recognised as a duplicate and not swallowed.
+                    if (!swallow(thread, throwable)) {
+                        delegate(thread, throwable)
+                        return
+                    }
+                } finally {
+                    handling.remove()
                 }
-                delegate(previous, thread, throwable)
-                return
             }
-            delegate(previous, thread, IllegalStateException("Main looper quit"))
+            terminate(thread, IllegalStateException("Main looper quit"))
             return
         }
     }
 
     private fun delegate(
-        previous: Thread.UncaughtExceptionHandler?,
         thread: Thread,
         throwable: Throwable,
     ) {
-        previous?.uncaughtException(thread, throwable) ?: Process.killProcess(Process.myPid())
+        val next = nextHandler
+        if (next != null && next !== handler) {
+            next.uncaughtException(thread, throwable)
+            return
+        }
+        terminate(thread, throwable)
+    }
+
+    // Reached only for a second delivery of a crash that is already being handled, so the handler
+    // that delivered it has recorded it: end the process without letting another handler record it
+    // again.
+    private fun terminate(
+        thread: Thread,
+        throwable: Throwable,
+    ) {
+        val previous = previousHandler
+        if (previous != null && previous !== handler) {
+            previous.uncaughtException(thread, throwable)
+        } else {
+            Process.killProcess(Process.myPid())
+        }
     }
 }

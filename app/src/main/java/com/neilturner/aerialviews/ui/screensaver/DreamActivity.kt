@@ -20,6 +20,7 @@ import com.neilturner.aerialviews.ui.helpers.WindowHelper.hideSystemUI
 import com.neilturner.aerialviews.ui.screensaver.xml.ScreenController
 import com.neilturner.aerialviews.utils.DreamTiming
 import com.neilturner.aerialviews.utils.FirebaseHelper
+import com.neilturner.aerialviews.utils.PlatformCrashGuard
 import timber.log.Timber
 
 class DreamActivity :
@@ -61,6 +62,11 @@ class DreamActivity :
     override fun onAttachedToWindow() {
         DreamTiming.mark("dream.attach")
         super.onAttachedToWindow()
+        // Crashlytics installs its handler from a background thread soon after the process starts,
+        // so it can end up on top of the guard installed by AerialApp. Put the guard back on top
+        // now that the app is up and before any player is released, so a swallowed platform crash
+        // is recorded as a non-fatal instead of a fatal.
+        PlatformCrashGuard.install()
         // Setup
         isFullscreen = true
         isInteractive = true
@@ -212,6 +218,11 @@ class DreamActivity :
     }
 
     override fun onDreamingStopped() {
+        // The guard is put back on top here, and not only at dream start: this runs long after
+        // Firebase installs its own crash handler, so the race is settled, and it is the last
+        // moment before the players are released - the point where ExoPlayer drops its audio
+        // device callback and the framework can throw the audio port crash.
+        PlatformCrashGuard.install()
         DreamTiming.mark("dream.stop")
         Timber.d("onDreamingStopped")
         if (activeHandoffDream === this) {

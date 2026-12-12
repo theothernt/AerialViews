@@ -1,6 +1,8 @@
 package com.neilturner.aerialviews.utils
 
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -95,6 +97,145 @@ class PlatformCrashGuardTest {
         crash.initCause(RuntimeException(remoteStack))
 
         assertFalse(isLaunchWakeLockBug(crash))
+    }
+
+    private val audioPortFrames =
+        arrayOf(
+            StackTraceElement(
+                "android.media.AudioPortEventHandler\$1",
+                "handleMessage",
+                "AudioPortEventHandler.java",
+                122,
+            ),
+            StackTraceElement("android.os.Handler", "dispatchMessage", "Handler.java", 107),
+            StackTraceElement("android.os.Looper", "loop", "Looper.java", 214),
+            StackTraceElement("android.os.HandlerThread", "run", "HandlerThread.java", 67),
+        )
+
+    private fun audioPortCrash(
+        message: String =
+            "Attempt to invoke interface method 'void android.media.AudioManager\$OnAudioPortUpdateListener" +
+                ".onAudioPatchListUpdate(android.media.AudioPatch[])' on a null object reference",
+    ): NullPointerException {
+        val crash = NullPointerException(message)
+        crash.stackTrace = audioPortFrames
+        return crash
+    }
+
+    @Test
+    fun `matches every audio port listener callback`() {
+        val callbacks =
+            listOf(
+                "onAudioPatchListUpdate(android.media.AudioPatch[])",
+                "onAudioPortListUpdate(android.media.AudioPort[])",
+                "onAudioPortUpdate(android.media.AudioPortConfig[])",
+            )
+
+        for (callback in callbacks) {
+            val crash =
+                audioPortCrash(
+                    message =
+                        "Attempt to invoke interface method 'void android.media.AudioManager\$OnAudioPortUpdateListener" +
+                            ".$callback' on a null object reference",
+                )
+
+            assertTrue(isAudioPortHandlerBug(crash), callback)
+        }
+    }
+
+    @Test
+    fun `matches a named audio port handler class`() {
+        val crash = audioPortCrash()
+        crash.stackTrace =
+            arrayOf(
+                StackTraceElement(
+                    "android.media.AudioPortEventHandler\$EventHandler",
+                    "handleMessage",
+                    "AudioPortEventHandler.java",
+                    130,
+                ),
+            )
+
+        assertTrue(isAudioPortHandlerBug(crash))
+    }
+
+    @Test
+    fun `ignores a null pointer exception from the audio port handler with another message`() {
+        assertFalse(isAudioPortHandlerBug(audioPortCrash(message = "Attempt to invoke a virtual method")))
+    }
+
+    @Test
+    fun `ignores a null pointer exception raised in app code`() {
+        val crash = audioPortCrash()
+        crash.stackTrace =
+            arrayOf(
+                StackTraceElement(
+                    "com.neilturner.aerialviews.services.MusicPlayer",
+                    "release",
+                    "MusicPlayer.kt",
+                    190,
+                ),
+            )
+
+        assertFalse(isAudioPortHandlerBug(crash))
+    }
+
+    @Test
+    fun `ignores a non null pointer exception raised by the audio port handler`() {
+        val crash = IllegalStateException("Audio port handler failed")
+        crash.stackTrace = audioPortFrames
+
+        assertFalse(isAudioPortHandlerBug(crash))
+    }
+
+    private val guardHandler = Thread.UncaughtExceptionHandler { _, _ -> }
+    private val platformHandler = Thread.UncaughtExceptionHandler { _, _ -> }
+    private val crashlyticsHandler = Thread.UncaughtExceptionHandler { _, _ -> }
+
+    @Test
+    fun `the first install hands crashes to the platform handler`() {
+        assertSame(platformHandler, nextHandlerFor(platformHandler, guardHandler, null, platformHandler))
+    }
+
+    @Test
+    fun `installing again after crashlytics hands crashes to crashlytics`() {
+        val next = nextHandlerFor(crashlyticsHandler, guardHandler, platformHandler, platformHandler)
+
+        assertSame(crashlyticsHandler, next)
+    }
+
+    @Test
+    fun `installing again while already outermost keeps crashlytics below the guard`() {
+        val next = nextHandlerFor(guardHandler, guardHandler, crashlyticsHandler, platformHandler)
+
+        assertSame(crashlyticsHandler, next)
+    }
+
+    @Test
+    fun `falls back to the platform handler when nothing was installed before the guard`() {
+        assertSame(platformHandler, nextHandlerFor(null, guardHandler, null, platformHandler))
+    }
+
+    @Test
+    fun `install puts the guard back on top when another handler has taken over`() {
+        val saved = Thread.getDefaultUncaughtExceptionHandler()
+        try {
+            Thread.setDefaultUncaughtExceptionHandler(crashlyticsHandler)
+
+            PlatformCrashGuard.install()
+            val afterFirstInstall = Thread.getDefaultUncaughtExceptionHandler()
+            assertNotSame(crashlyticsHandler, afterFirstInstall)
+
+            // Crashlytics installs itself after the guard, as it does from its background thread
+            Thread.setDefaultUncaughtExceptionHandler(crashlyticsHandler)
+
+            PlatformCrashGuard.install()
+            val afterSecondInstall = Thread.getDefaultUncaughtExceptionHandler()
+            assertNotSame(crashlyticsHandler, afterSecondInstall)
+            assertSame(afterFirstInstall, afterSecondInstall)
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(saved)
+        }
     }
 
     @Test
