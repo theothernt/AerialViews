@@ -15,6 +15,7 @@ import java.util.Locale
 
 internal class MetadataResolver(
     private val geocoderHelper: GeocoderHelper = GeocoderHelper,
+    private val lookupAlbum: suspend (AerialMedia) -> String? = { null },
 ) {
     data class ResolvedMetadata(
         val text: String,
@@ -202,6 +203,9 @@ internal class MetadataResolver(
             }
 
             "ALBUM_NAME" -> {
+                if (media.source == AerialMediaSource.IMMICH && media.metadata.albumName.isBlank()) {
+                    lookupAlbum(media)?.let { media.metadata.albumName = it }
+                }
                 media.metadata.albumName
                     .trim()
                     .takeIf {

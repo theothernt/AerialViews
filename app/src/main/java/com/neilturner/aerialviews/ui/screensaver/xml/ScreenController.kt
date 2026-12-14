@@ -132,7 +132,8 @@ class ScreenController(
     private var musicPlayer: MusicPlayer? = null
     private val overlayStateStore = OverlayStateStore()
     private val overlayEventBridge = OverlayEventBridge(overlayStateStore)
-    private val metadataResolver = MetadataResolver()
+    private val mediaService by lazy { MediaService(context) }
+    private val metadataResolver = MetadataResolver(lookupAlbum = { mediaService.lookupAlbum(it, mainScope) })
 
     private val shouldAlternateOverlays = GeneralPrefs.alternateTextPosition
     private val overlayVisibilityMode = GeneralPrefs.overlayVisibility
@@ -375,7 +376,7 @@ class ScreenController(
 
             // Build playlist and start screensaver
             val mediaResult =
-                MediaService(context).fetchMedia { status ->
+                mediaService.fetchMedia { status ->
                     mainScope.launch {
                         onLoadingStatus(status)
                     }

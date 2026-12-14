@@ -231,6 +231,24 @@ internal class MetadataResolverTest {
         }
 
     @Test
+    fun `look up an Immich album only when needed and reuse its name`() =
+        runTest {
+            val media = createMedia(type = AerialMediaType.IMAGE, source = AerialMediaSource.IMMICH, description = "Sunset")
+            var calls = 0
+            val lookup =
+                MetadataResolver(lookupAlbum = {
+                    calls++
+                    "Island trip"
+                })
+            val prefs = defaultPrefs.copy(photoSelection = "DESCRIPTION,ALBUM_NAME")
+            assertEquals("Sunset", lookup.resolve(context, media, prefs).text)
+            assertEquals(0, calls)
+            val album = prefs.copy(photoSelection = "ALBUM_NAME")
+            repeat(2) { assertEquals("Island trip", lookup.resolve(context, media, album).text) }
+            assertEquals(1, calls)
+        }
+
+    @Test
     fun `resolve album name falls through when blank`(): Unit =
         runTest {
             val media =

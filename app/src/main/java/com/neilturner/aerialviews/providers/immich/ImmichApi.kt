@@ -40,6 +40,12 @@ interface ImmichApi {
         @Query("isShared") isShared: Boolean? = null,
     ): Response<List<Album>>
 
+    @GET("/api/albums")
+    suspend fun getAssetAlbums(
+        @Header("x-api-key") apiKey: String,
+        @Query("assetId") assetId: String,
+    ): Response<List<Album>>
+
     @GET("/api/albums/{id}")
     suspend fun getAlbum(
         @Header("x-api-key") apiKey: String,
