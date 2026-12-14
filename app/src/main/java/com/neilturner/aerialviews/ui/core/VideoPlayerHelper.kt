@@ -1,5 +1,6 @@
 package com.neilturner.aerialviews.ui.core
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -14,6 +15,8 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.mediacodec.DefaultMediaCodecAdapterFactory
+import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
@@ -89,6 +92,7 @@ object VideoPlayerHelper {
         return ExoPlayer
             .Builder(context)
             .setLoadControl(loadControl)
+            .setRenderersFactory(SynchronousCodecRendererFactory(context))
             .build()
     }
 
@@ -107,7 +111,7 @@ object VideoPlayerHelper {
         val trackSelector = DefaultTrackSelector(context)
         trackSelector.parameters = parametersBuilder.build()
 
-        var rendererFactory = DefaultRenderersFactory(context)
+        var rendererFactory: DefaultRenderersFactory = SynchronousCodecRendererFactory(context)
         if (prefs.allowFallbackDecoders) {
             rendererFactory.setEnableDecoderFallback(true)
         }
@@ -447,4 +451,16 @@ object VideoPlayerHelper {
         )
         return Pair(0, targetDuration)
     }
+}
+
+// Media3 drives MediaCodec asynchronously from API 31, which gives the platform a callback thread.
+// Some vendor frameworks throw out of their own input-buffer validation on that thread ("The codec
+// is not configured for block model") with no app frame on the stack to catch it, so the codec is
+// driven synchronously instead: without a callback that path never runs.
+@SuppressLint("UnsafeOptInUsageError")
+private class SynchronousCodecRendererFactory(
+    private val context: Context,
+) : DefaultRenderersFactory(context) {
+    @SuppressLint("UnsafeOptInUsageError")
+    override fun getCodecAdapterFactory(): MediaCodecAdapter.Factory = DefaultMediaCodecAdapterFactory(context).forceDisableAsynchronous()
 }
