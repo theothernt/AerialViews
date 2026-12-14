@@ -11,14 +11,21 @@ import com.neilturner.aerialviews.BuildConfig
 import com.neilturner.aerialviews.models.prefs.GeneralPrefs
 import com.neilturner.aerialviews.utils.toStringOrEmpty
 import timber.log.Timber
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
+import java.io.StringReader
 import java.util.Properties
 
 object PreferenceHelper {
     private const val BACKUP_FILENAME = "backup.avsettings"
 
-    private enum class PrefType {
+    // A settings backup is a few kilobytes. A file manager can hand the app any file at all, so
+    // the read is capped instead of letting an accidental "open with" pull a video into memory.
+    private const val MAX_BACKUP_BYTES = 256 * 1024
+
+    internal enum class PrefType {
         BOOLEAN,
         FLOAT,
         INT,
@@ -51,6 +58,12 @@ object PreferenceHelper {
                 }
         }
     }
+
+    internal data class BackupEntry(
+        val key: String,
+        val type: PrefType,
+        val value: String,
+    )
 
     private val ignorePrefs =
         listOf(
@@ -184,18 +197,50 @@ object PreferenceHelper {
         }
     }
 
-    fun importPreferences(
+    internal fun readBackup(
         context: Context,
         uri: Uri,
+    ): List<BackupEntry>? =
+        try {
+            val text = context.contentResolver.openInputStream(uri)?.use { it.readUpTo(MAX_BACKUP_BYTES) }
+            text?.let(::parseBackup)
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to read settings backup")
+            null
+        }
+
+    // Every key in a real backup carries a type prefix, so a key without one means the file is not
+    // a backup and nothing from it is applied.
+    internal fun parseBackup(text: String): List<BackupEntry>? {
+        val properties = Properties().apply { load(StringReader(text)) }
+        val entries =
+            properties.map { (key, value) ->
+                val keyString = key.toString()
+                val type = PrefType.fromPrefix(keyString) ?: return null
+                BackupEntry(keyString.substringAfter('_'), type, value.toString())
+            }
+        return entries.takeIf { it.isNotEmpty() }
+    }
+
+    internal fun InputStream.readUpTo(limit: Int): String? {
+        val buffer = ByteArrayOutputStream()
+        val chunk = ByteArray(8 * 1024)
+        while (true) {
+            val read = read(chunk)
+            if (read == -1) break
+            buffer.write(chunk, 0, read)
+            if (buffer.size() > limit) return null
+        }
+        // The export writes ISO-8859-1 with unicode escapes, so the same charset reads it back
+        return String(buffer.toByteArray(), Charsets.ISO_8859_1)
+    }
+
+    internal fun applyBackup(
+        context: Context,
+        entries: List<BackupEntry>,
         clearExisting: Boolean = false,
     ): Boolean =
         try {
-            val properties =
-                Properties().apply {
-                    val stream = context.contentResolver.openInputStream(uri)
-                    this.load(stream)
-                }
-
             val prefs = context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
 
             // SharedPreferences does not type check: a value imported under the wrong type
@@ -207,52 +252,42 @@ object PreferenceHelper {
             prefs.edit {
                 if (clearExisting) clear()
 
-                properties.forEach { (key, value) ->
-                    val keyString = key.toString()
-                    val valueString = value.toString()
-                    val type = PrefType.fromPrefix(keyString)
-                    val prefKey = keyString.substringAfter('_')
-
-                    if (type == null) {
-                        Timber.w("Skipping preference with unknown type: $keyString")
+                entries.forEach { entry ->
+                    val storedType = storedTypes[entry.key]
+                    if (storedType != null && storedType != entry.type) {
+                        Timber.w("Skipping ${entry.key}: value is stored as ${storedType.name.lowercase()}")
                         return@forEach
                     }
 
-                    val storedType = storedTypes[prefKey]
-                    if (storedType != null && storedType != type) {
-                        Timber.w("Skipping $keyString: value is stored as ${storedType.name.lowercase()}")
-                        return@forEach
-                    }
-
-                    when (type) {
+                    when (entry.type) {
                         PrefType.BOOLEAN -> {
-                            putBoolean(prefKey, valueString.toBoolean())
+                            putBoolean(entry.key, entry.value.toBoolean())
                         }
 
                         PrefType.FLOAT -> {
-                            putFloat(prefKey, valueString.toFloat())
+                            putFloat(entry.key, entry.value.toFloat())
                         }
 
                         PrefType.INT -> {
-                            putInt(prefKey, valueString.toInt())
+                            putInt(entry.key, entry.value.toInt())
                         }
 
                         PrefType.LONG -> {
-                            putLong(prefKey, valueString.toLong())
+                            putLong(entry.key, entry.value.toLong())
                         }
 
                         PrefType.STRING -> {
-                            putString(prefKey, valueString)
+                            putString(entry.key, entry.value)
                         }
 
                         PrefType.STRING_SET -> {
                             val set =
-                                if (valueString.isEmpty()) {
+                                if (entry.value.isEmpty()) {
                                     emptySet()
                                 } else {
-                                    valueString.split("|||").toSet()
+                                    entry.value.split("|||").toSet()
                                 }
-                            putStringSet(prefKey, set)
+                            putStringSet(entry.key, set)
                         }
                     }
                 }

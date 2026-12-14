@@ -18,7 +18,9 @@ import com.neilturner.aerialviews.ui.helpers.DialogHelper
 import com.neilturner.aerialviews.ui.helpers.PermissionHelper
 import com.neilturner.aerialviews.ui.helpers.PreferenceHelper
 import com.neilturner.aerialviews.utils.FirebaseHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ImportExportFragment :
     MenuStateFragment(),
@@ -54,16 +56,24 @@ class ImportExportFragment :
         FirebaseHelper.analyticsScreenView("ImportExport", this)
     }
 
-    private fun processDataUri() {
+    private suspend fun processDataUri() {
+        val uri = dataUri() ?: return
+        val ctx = context ?: return
+        val entries = withContext(Dispatchers.IO) { PreferenceHelper.readBackup(ctx, uri) }
+        if (entries == null) {
+            DialogHelper.show(ctx, "", ctx.getString(R.string.settings_import_failed))
+            return
+        }
+        importSettings(entries)
+    }
+
+    private fun dataUri(): Uri? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             arguments?.getParcelable("dataUri", Uri::class.java)
         } else {
             @Suppress("DEPRECATION")
             arguments?.getParcelable("dataUri")
-        }?.apply {
-            importSettings(this)
         }
-    }
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
         if (preference.key.contains("export_settings")) {
@@ -102,36 +112,31 @@ class ImportExportFragment :
         }
     }
 
-    private fun importSettings(uri: Uri) {
-        val binding = DialogImportSettingsBinding.inflate(LayoutInflater.from(requireContext()))
-        val res = requireContext().resources
+    private fun importSettings(entries: List<PreferenceHelper.BackupEntry>) {
+        val ctx = requireContext()
+        val binding = DialogImportSettingsBinding.inflate(LayoutInflater.from(ctx))
+        val res = ctx.resources
 
         AlertDialog
-            .Builder(requireContext())
+            .Builder(ctx)
             .setMessage(res.getString(R.string.settings_import_settings))
             .setView(binding.root)
             .setPositiveButton(res.getString(R.string.button_import)) { _, _ ->
                 val clearExisting = binding.checkboxClearSettings.isChecked
-                val success =
-                    PreferenceHelper.importPreferences(
-                        requireContext(),
-                        uri,
-                        clearExisting,
-                    )
-
-                val message =
-                    if (success) {
-                        res.getString(R.string.settings_import_successful)
-                    } else {
-                        res.getString(R.string.settings_import_failed)
-                    }
-
-                DialogHelper
-                    .show(
-                        requireContext(),
-                        "",
-                        message,
-                    )
+                lifecycleScope.launch {
+                    val current = context ?: return@launch
+                    val success =
+                        withContext(Dispatchers.IO) {
+                            PreferenceHelper.applyBackup(current, entries, clearExisting)
+                        }
+                    val message =
+                        if (success) {
+                            R.string.settings_import_successful
+                        } else {
+                            R.string.settings_import_failed
+                        }
+                    DialogHelper.show(current, "", current.getString(message))
+                }
             }.setNegativeButton(res.getString(R.string.button_cancel)) { dialog, _ ->
                 dialog.dismiss()
             }.show()

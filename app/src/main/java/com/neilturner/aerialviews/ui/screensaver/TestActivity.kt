@@ -147,6 +147,11 @@ class TestActivity : AppCompatActivity() {
         return super.dispatchGenericMotionEvent(event)
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        SavedStateHelper.logSize("TestActivity", outState)
+    }
+
     override fun onStop() {
         super.onStop()
         // Stop playback, animations, etc
