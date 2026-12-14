@@ -46,6 +46,8 @@ object TestConfigApplier {
     private const val NCMEMORIES_MEDIA_SELECTION_KEY = "ncmemories_media_selection"
     private const val NCMEMORIES_FAVORITES_NAME_KEY = "ncmemories_media_favorites_name"
     private const val NCMEMORIES_RECENT_NAME_KEY = "ncmemories_media_recent_name"
+    private const val APPLE_TIME_OF_DAY_KEY = "apple_videos_time_of_day"
+    private const val APPLE_SCENE_KEY = "apple_videos_scene_type"
 
     suspend fun apply(
         context: Context,
@@ -58,6 +60,7 @@ object TestConfigApplier {
         }
         applyGeneral(config.general)
         if (!partial) {
+            applyApple(context, config.providers.apple)
             applyCustomFeed(context, config.providers.customFeed)
             applySamba(config.providers.samba, secondAccount = false)
             applySamba(config.providers.samba2, secondAccount = true)
@@ -116,6 +119,22 @@ object TestConfigApplier {
         if (!GeneralPrefs.startScreensaverOnLaunch || PreferenceHelper.isExitToSettingSet()) return
         GeneralPrefs.buttonOkPress = ButtonType.EXIT_TO_SETTINGS
         Timber.i("TestConfigApplier: mapped OK press to EXIT_TO_SETTINGS for start on launch")
+    }
+
+    private fun applyApple(
+        context: Context,
+        config: AppleConfig?,
+    ) {
+        if (config == null) return
+        AppleVideoPrefs.enabled = config.enabled
+        config.quality?.let { value ->
+            enumOrNull<VideoQuality>(value)?.let { AppleVideoPrefs.quality = it }
+        }
+        // timeOfDay/scene are read-only string-set prefs exposed through ProviderPreferences, so
+        // they are written straight to the shared preferences file Kotpref uses, like the media
+        // selections below. Values are the enum names the provider filter compares against.
+        config.timeOfDay?.let { writeStringSet(context, APPLE_TIME_OF_DAY_KEY, it) }
+        config.scene?.let { writeStringSet(context, APPLE_SCENE_KEY, it) }
     }
 
     private suspend fun applyCustomFeed(

@@ -43,6 +43,7 @@ data class GeneralConfig(
 /** Provider blocks. Any provider that is missing is disabled before the config is applied. */
 @Serializable
 data class ProviderConfigs(
+    val apple: AppleConfig? = null,
     val customFeed: CustomFeedConfig? = null,
     val samba: SambaConfig? = null,
     val samba2: SambaConfig? = null,
@@ -50,6 +51,16 @@ data class ProviderConfigs(
     val webdav2: WebDavConfig? = null,
     val immich: ImmichConfig? = null,
     val ncMemories: NcMemoriesConfig? = null,
+)
+
+@Serializable
+data class AppleConfig(
+    val enabled: Boolean = false,
+    val quality: String? = null,
+    /** `TimeOfDay` enum names, e.g. `DAY`, `NIGHT`. */
+    val timeOfDay: List<String>? = null,
+    /** `SceneType` enum names, e.g. `NATURE`, `CITY`. */
+    val scene: List<String>? = null,
 )
 
 @Serializable
