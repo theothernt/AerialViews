@@ -1,0 +1,33 @@
+{
+  "name": "immich-combine",
+  "description": "Immich photos with the combine photo fields overlay option on, so the overlay shows every field that has a value joined by · instead of only the first.",
+  "general": {
+    "playlistCache": false,
+    "startScreensaverOnLaunch": true,
+    "shuffleVideos": false,
+    "autoTimeOfDay": false,
+    "wifiOnly": false,
+    "slideshowSpeed": "10",
+    "overlay": {
+      "metadataSlot": 1,
+      "photoFields": "ALBUM_NAME,DESCRIPTION,LOCATION,DATE_TAKEN",
+      "combinePhotoFields": true
+    }
+  },
+  "providers": {
+    "immich": {
+      "enabled": true,
+      "url": "http://203.0.113.70:2283",
+      "pathName": "",
+      "apiKey": "00000000-0000-0000-0000-000000000000",
+      "authType": "API_KEY",
+      "validateSsl": false,
+      "imageType": "PREVIEW",
+      "videoType": "TRANSCODED",
+      "mediaSelection": ["PHOTOS"],
+      "includeFavorites": "100",
+      "includeRandom": "100",
+      "includeRatings": ["4", "5"]
+    }
+  }
+}

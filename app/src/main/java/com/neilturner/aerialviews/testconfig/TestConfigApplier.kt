@@ -105,6 +105,46 @@ object TestConfigApplier {
         general.photoScaleLandscape?.let { value ->
             enumOrNull<PhotoScale>(value)?.let { GeneralPrefs.photoScaleLandscape = it }
         }
+        applyOverlay(general.overlay)
+    }
+
+    /**
+     * Overlay metadata is normally set through the settings screens, so a config that needs a
+     * specific field set or the `combinePhotoFields` switch writes the slot preferences here.
+     */
+    private fun applyOverlay(overlay: OverlayConfig?) {
+        if (overlay == null) return
+        val slot = overlay.metadataSlot
+        if (slot !in 1..4) {
+            Timber.w("TestConfigApplier: metadata slot $slot is outside 1-4, overlay ignored")
+            return
+        }
+        overlay.photoFields?.let { fields -> setPhotoFields(slot, fields) }
+        overlay.combinePhotoFields?.let { combine -> setCombinePhotoFields(slot, combine) }
+    }
+
+    private fun setPhotoFields(
+        slot: Int,
+        fields: String,
+    ) {
+        when (slot) {
+            1 -> GeneralPrefs.overlayMetadata1Photos = fields
+            2 -> GeneralPrefs.overlayMetadata2Photos = fields
+            3 -> GeneralPrefs.overlayMetadata3Photos = fields
+            4 -> GeneralPrefs.overlayMetadata4Photos = fields
+        }
+    }
+
+    private fun setCombinePhotoFields(
+        slot: Int,
+        combine: Boolean,
+    ) {
+        when (slot) {
+            1 -> GeneralPrefs.overlayMetadata1PhotosCombine = combine
+            2 -> GeneralPrefs.overlayMetadata2PhotosCombine = combine
+            3 -> GeneralPrefs.overlayMetadata3PhotosCombine = combine
+            4 -> GeneralPrefs.overlayMetadata4PhotosCombine = combine
+        }
     }
 
     /**
