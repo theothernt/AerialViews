@@ -28,18 +28,18 @@
                     app:title="@string/local_videos_search_type_title"
                     app:useSimpleSummaryProvider="true" />
 
-                <Preference
-                    app:dependency="local_videos_enabled"
-                    app:disableDependentsState="false"
-                    android:key="local_videos_search_test"
-                    android:title="@string/local_videos_search_test" />
-
                 <EditTextPreference
                     app:dependency="local_videos_enabled"
                     app:disableDependentsState="false"
                     android:key="local_videos_exclude_filename_terms"
                     android:title="@string/exclude_filename_terms_title"
                     android:summary="@string/exclude_filename_terms_summary" />
+
+                <Preference
+                    app:dependency="local_videos_enabled"
+                    app:disableDependentsState="false"
+                    android:key="local_videos_search_test"
+                    android:title="@string/local_videos_search_test" />
         </PreferenceCategory>
 
         <PreferenceCategory app:title="@string/category_media_scanner_options">
