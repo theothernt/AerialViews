@@ -543,6 +543,8 @@ class ImmichRepository(
             return@coroutineScope ratedAssets
         }
 
+    internal suspend fun getAssetAlbums(assetId: String) = immichClient.getAssetAlbums(apiKey, assetId)
+
     suspend fun getRandomAssetsFromAPI(): List<Asset> {
         try {
             val count = prefs.includeRandom.toIntOrNull() ?: return emptyList()

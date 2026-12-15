@@ -231,6 +231,61 @@ internal class MetadataResolverTest {
         }
 
     @Test
+    fun `look up an Immich album only when needed and reuse its name`() =
+        runTest {
+            val media = createMedia(type = AerialMediaType.IMAGE, source = AerialMediaSource.IMMICH, description = "Sunset")
+            var calls = 0
+            val lookup =
+                MetadataResolver(lookupAlbum = {
+                    calls++
+                    "Island trip"
+                })
+            val prefs = defaultPrefs.copy(photoSelection = "DESCRIPTION,ALBUM_NAME")
+            assertEquals("Sunset", lookup.resolve(context, media, prefs).text)
+            assertEquals(0, calls)
+            val album = prefs.copy(photoSelection = "ALBUM_NAME")
+            repeat(2) { assertEquals("Island trip", lookup.resolve(context, media, album).text) }
+            assertEquals(1, calls)
+        }
+
+    @Test
+    fun `existing album name skips lookup`() =
+        runTest {
+            val media =
+                createMedia(
+                    type = AerialMediaType.IMAGE,
+                    source = AerialMediaSource.IMMICH,
+                    albumName = "Existing album",
+                )
+            var calls = 0
+            val lookup =
+                MetadataResolver(lookupAlbum = {
+                    calls++
+                    "Other album"
+                })
+            val prefs = defaultPrefs.copy(photoSelection = "ALBUM_NAME")
+
+            assertEquals("Existing album", lookup.resolve(context, media, prefs).text)
+            assertEquals(0, calls)
+        }
+
+    @Test
+    fun `combined fields can resolve a missing Immich album name`() =
+        runTest {
+            val media = createMedia(type = AerialMediaType.IMAGE, source = AerialMediaSource.IMMICH, description = "Sunset")
+            var calls = 0
+            val lookup =
+                MetadataResolver(lookupAlbum = {
+                    calls++
+                    "Island trip"
+                })
+            val prefs = defaultPrefs.copy(photoSelection = "ALBUM_NAME,DESCRIPTION", combinePhotoFields = true)
+
+            assertEquals("Island trip · Sunset", lookup.resolve(context, media, prefs).text)
+            assertEquals(1, calls)
+        }
+
+    @Test
     fun `combine available fields in order without changing default fallback`() =
         runTest {
             val media =

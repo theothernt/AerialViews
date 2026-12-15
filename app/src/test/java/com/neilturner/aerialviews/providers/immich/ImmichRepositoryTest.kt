@@ -37,6 +37,22 @@ internal class ImmichRepositoryTest {
 
     private fun <T> errorResponse(code: Int): Response<T> = Response.error(code, mockk<ResponseBody>(relaxed = true))
 
+    @Test
+    fun `only cache unambiguous names and definitive misses`() =
+        runTest {
+            val album = Album(name = "Trip")
+            val lookup = ImmichAlbumLookup(repository::getAssetAlbums)
+            coEvery { api.getAssetAlbums(any(), "photo") } returns Response.success(listOf(album))
+            coEvery { api.getAssetAlbums(any(), "many") } returns Response.success(listOf(album, Album(name = "Family")))
+            coEvery { api.getAssetAlbums(any(), "none") } returns Response.success(emptyList())
+            coEvery { api.getAssetAlbums(any(), "denied") } returns errorResponse(403)
+            repeat(2) {
+                assertEquals("Trip", lookup.resolve("photo", this))
+                for (id in listOf("many", "none", "denied")) assertEquals(null, lookup.resolve(id, this))
+            }
+            coVerify(exactly = 4) { api.getAssetAlbums(any(), any()) }
+        }
+
     private fun serverVersionResponse(
         major: Int,
         minor: Int = 0,

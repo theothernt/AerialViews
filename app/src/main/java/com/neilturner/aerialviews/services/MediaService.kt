@@ -45,6 +45,7 @@ import com.neilturner.aerialviews.services.MediaServiceHelper.buildProviderConte
 import com.neilturner.aerialviews.services.MediaServiceHelper.weightedInterleavedShuffle
 import com.neilturner.aerialviews.utils.FirebaseHelper
 import com.neilturner.aerialviews.utils.filename
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -116,6 +117,11 @@ class MediaService(
         }
         providers.sortBy { it.type == ProviderSourceType.REMOTE }
     }
+
+    internal suspend fun lookupAlbum(
+        media: AerialMedia,
+        scope: CoroutineScope,
+    ): String? = providers.filterIsInstance<ImmichMediaProvider>().firstOrNull()?.lookupAlbum(media, scope)
 
     suspend fun fetchMedia(onStatus: (status: LoadingStatus) -> Unit = {}): MediaFetchResult =
         withContext(Dispatchers.IO) {

@@ -16,6 +16,7 @@ import com.neilturner.aerialviews.models.videos.AerialMedia
 import com.neilturner.aerialviews.models.videos.AerialMediaMetadata
 import com.neilturner.aerialviews.providers.MediaProvider
 import com.neilturner.aerialviews.providers.ProviderFetchResult
+import com.neilturner.aerialviews.providers.immich.ImmichMediaProvider
 import com.neilturner.aerialviews.utils.FirebaseHelper
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -490,6 +491,23 @@ internal class MediaServiceTest {
             val result = service.fetchMedia()
 
             assertEquals(listOf("day-1"), result.mediaPlaylist.titles())
+        }
+
+    @Test
+    fun `lookupAlbum delegates to the immich provider`() =
+        runTest {
+            val immich = mockk<ImmichMediaProvider>(relaxed = true)
+            every { immich.type } returns ProviderSourceType.REMOTE
+            coEvery { immich.lookupAlbum(any(), any()) } returns "Island trip"
+            val service =
+                MediaService(
+                    context = context,
+                    providers = mutableListOf(immich),
+                    config = defaultConfig(),
+                    hashFn = { "test-hash" },
+                )
+
+            assertEquals("Island trip", service.lookupAlbum(AerialMedia(mockk(relaxed = true)), this))
         }
 
     private class FakeMediaProvider(

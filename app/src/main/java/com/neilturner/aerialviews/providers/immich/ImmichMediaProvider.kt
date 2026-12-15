@@ -8,6 +8,7 @@ import com.neilturner.aerialviews.models.prefs.ImmichMediaPrefs
 import com.neilturner.aerialviews.models.videos.AerialMedia
 import com.neilturner.aerialviews.providers.MediaProvider
 import com.neilturner.aerialviews.providers.ProviderFetchResult
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import timber.log.Timber
@@ -28,6 +29,17 @@ class ImmichMediaProvider(
     private val urlBuilder by lazy { ImmichUrlBuilder(serverUrl, prefs) }
     private val repository by lazy { ImmichRepository(prefs, urlBuilder) }
     private val mapper by lazy { ImmichAssetMapper(prefs, urlBuilder) }
+
+    private val albums = ImmichAlbumLookup { repository.getAssetAlbums(it) }
+
+    internal suspend fun lookupAlbum(
+        media: AerialMedia,
+        scope: CoroutineScope,
+    ): String? {
+        if (prefs.authType != ImmichAuthType.API_KEY || media.uri.getQueryParameter("key") != null) return null
+        val id = ImmichAlbumLookup.assetId(media.uri.pathSegments) ?: return null
+        return albums.resolve(id, scope)
+    }
 
     override suspend fun fetch(): ProviderFetchResult {
         val result = fetchImmichMedia()
