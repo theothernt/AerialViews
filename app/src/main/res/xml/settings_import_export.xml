@@ -6,6 +6,10 @@
                     android:key="export_settings"
                     android:title="@string/settings_export_title"
                     app:summary="@string/settings_export_summary1"/>
+                <Preference
+                    android:key="reset_settings"
+                    android:title="@string/settings_reset_title"
+                    app:summary="@string/settings_reset_summary1"/>
         </PreferenceCategory>
 
         <PreferenceCategory app:title="@string/category_import_settings">

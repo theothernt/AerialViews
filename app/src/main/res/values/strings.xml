@@ -23,6 +23,8 @@
     <string name="button_search">Search</string>
     <string name="button_download">Download</string>
     <string name="button_later">Later</string>
+    <string name="button_reset">Reset</string>
+    <string name="button_restart">Restart</string>
 
     <!-- Dialog -->
     <string name="dialog_no_results_title">No Results</string>
@@ -1000,6 +1002,14 @@
 
     <string name="settings_export_successful">Settings exported successfully</string>
     <string name="settings_export_failed">Failed to export settings</string>
+
+    <string name="settings_reset_title">Reset all settings to defaults</string>
+    <string name="settings_reset_summary1">Delete every saved setting and restore the defaults</string>
+    <string name="settings_reset_confirm_title">Reset all settings?</string>
+    <string name="settings_reset_confirm_message">Every setting will be deleted and restored to its default value. This cannot be undone, so export a backup first if you want to keep your current settings.</string>
+    <string name="settings_reset_successful">Settings reset to defaults</string>
+    <string name="settings_reset_restart_message">The app must be restarted for all changes to take effect.</string>
+    <string name="settings_reset_failed">Failed to reset settings</string>
 
     <string name="settings_import_settings">Import settings from backup?</string>
     <string name="settings_clear_settings">Clear existing settings</string>

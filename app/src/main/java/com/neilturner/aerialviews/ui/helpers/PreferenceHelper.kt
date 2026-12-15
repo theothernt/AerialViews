@@ -298,6 +298,24 @@ object PreferenceHelper {
             false
         }
 
+    // A reset deletes the user's settings so every Kotpref falls back to its default. The
+    // migration marker is kept, otherwise the next launch would replay every historical
+    // migration against an empty file (and clear the image cache again).
+    internal fun resetPreferences(context: Context): Boolean =
+        try {
+            val prefs = context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
+            val lastKnownVersion = prefs.getInt("last_known_version", 0)
+            prefs.edit {
+                clear()
+                putInt("last_known_version", lastKnownVersion)
+            }
+            Timber.i("Settings reset to defaults")
+            true
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to reset settings")
+            false
+        }
+
     fun isExitToSettingSet(): Boolean {
         var isSetup = false
         GeneralPrefs.preferences.all.forEach {

@@ -2,6 +2,7 @@
 
 package com.neilturner.aerialviews.ui.settings
 
+import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -17,6 +18,7 @@ import com.neilturner.aerialviews.ui.controls.MenuStateFragment
 import com.neilturner.aerialviews.ui.helpers.DialogHelper
 import com.neilturner.aerialviews.ui.helpers.PermissionHelper
 import com.neilturner.aerialviews.ui.helpers.PreferenceHelper
+import com.neilturner.aerialviews.ui.helpers.restartApplication
 import com.neilturner.aerialviews.utils.FirebaseHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -76,11 +78,44 @@ class ImportExportFragment :
         }
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
-        if (preference.key.contains("export_settings")) {
-            checkWritePermission()
-            return true
+        when {
+            preference.key.contains("export_settings") -> {
+                checkWritePermission()
+                return true
+            }
+
+            preference.key.contains("reset_settings") -> {
+                confirmResetSettings()
+                return true
+            }
         }
         return super.onPreferenceTreeClick(preference)
+    }
+
+    private fun confirmResetSettings() {
+        val ctx = requireContext()
+        DialogHelper.confirm(
+            ctx,
+            ctx.getString(R.string.settings_reset_confirm_title),
+            ctx.getString(R.string.settings_reset_confirm_message),
+            ctx.getString(R.string.button_reset),
+        ) {
+            if (PreferenceHelper.resetPreferences(ctx)) {
+                showResetComplete(ctx)
+            } else {
+                DialogHelper.show(ctx, "", ctx.getString(R.string.settings_reset_failed))
+            }
+        }
+    }
+
+    private fun showResetComplete(ctx: Context) {
+        AlertDialog
+            .Builder(ctx)
+            .setTitle(R.string.settings_reset_successful)
+            .setMessage(R.string.settings_reset_restart_message)
+            .setNegativeButton(R.string.button_later, null)
+            .setPositiveButton(R.string.button_restart) { _, _ -> ctx.restartApplication() }
+            .show()
     }
 
     private fun checkWritePermission() {

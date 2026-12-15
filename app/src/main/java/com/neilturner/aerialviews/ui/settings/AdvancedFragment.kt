@@ -1,6 +1,5 @@
 package com.neilturner.aerialviews.ui.settings
 
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +14,7 @@ import com.neilturner.aerialviews.models.prefs.GeneralPrefs
 import com.neilturner.aerialviews.ui.controls.MenuStateFragment
 import com.neilturner.aerialviews.ui.helpers.DialogHelper
 import com.neilturner.aerialviews.ui.helpers.PermissionHelper
+import com.neilturner.aerialviews.ui.helpers.restartApplication
 import com.neilturner.aerialviews.utils.FirebaseHelper
 import com.neilturner.aerialviews.utils.LogcatCapture
 import timber.log.Timber
@@ -129,19 +129,6 @@ class AdvancedFragment :
                 requireContext().restartApplication()
             }
             create().show()
-        }
-    }
-
-    fun Context.restartApplication() {
-        try {
-            val intent = packageManager.getLaunchIntentForPackage(packageName)
-            val componentName = intent?.component
-            val mainIntent = Intent.makeRestartActivityTask(componentName)
-            mainIntent.putExtra("from_app_restart", true)
-            startActivity(mainIntent)
-            Runtime.getRuntime().exit(0)
-        } catch (ex: Exception) {
-            Timber.e(ex, "Unable to restart application: ${ex.message}")
         }
     }
 }
