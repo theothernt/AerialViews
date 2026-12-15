@@ -3,6 +3,7 @@ package com.neilturner.aerialviews.testconfig
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.chibatching.kotpref.Kotpref
+import com.neilturner.aerialviews.models.enums.OverlayType
 import com.neilturner.aerialviews.models.enums.VideoQuality
 import com.neilturner.aerialviews.models.prefs.AppleVideoPrefs
 import com.neilturner.aerialviews.models.prefs.GeneralPrefs
@@ -75,6 +76,30 @@ class TestConfigApplierTest {
 
         assertEquals("ALBUM_NAME,DESCRIPTION", GeneralPrefs.overlayMetadata2Photos)
         assertEquals(true, GeneralPrefs.overlayMetadata2PhotosCombine)
+    }
+
+    @Test
+    fun `applies a slot overlay from a general config`() {
+        val config =
+            TestConfig.parse(
+                """
+                {
+                  "name": "message-slot",
+                  "general": {
+                    "messageApiEnabled": true,
+                    "overlay": {
+                      "slot": "SLOT_TOP_LEFT2",
+                      "slotOverlay": "MESSAGE1"
+                    }
+                  }
+                }
+                """.trimIndent(),
+            )
+
+        runBlocking { TestConfigApplier.apply(context, config, partial = true) }
+
+        assertEquals(true, GeneralPrefs.messageApiEnabled)
+        assertEquals(OverlayType.MESSAGE1, GeneralPrefs.slotTopLeft2)
     }
 
     @Test

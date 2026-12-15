@@ -83,6 +83,8 @@ metadata slot from a config, so an overlay change can be tested without touching
 | `metadataSlot` | Which metadata overlay slot to change, `1` to `4` (default `1`) |
 | `photoFields` | `GeneralPrefs.overlayMetadata<N>Photos`, comma separated, for example `DESCRIPTION,LOCATION,DATE_TAKEN` |
 | `combinePhotoFields` | `GeneralPrefs.overlayMetadata<N>PhotosCombine`, shows every photo field that has a value joined by `·` instead of only the first one |
+| `slot` | Slot to assign, for example `SLOT_TOP_LEFT2`. Use with `slotOverlay` |
+| `slotOverlay` | Overlay type for `slot`, for example `MESSAGE1` or `EMPTY` |
 
 The photo field names are `LOCATION`, `DATE_TAKEN`, `DESCRIPTION`, `ALBUM_NAME`, `FILENAME`,
 `FOLDER_FILENAME` and `FOLDER_ONLY`. Metadata #1 is shown by default, so a `metadataSlot` of `1`

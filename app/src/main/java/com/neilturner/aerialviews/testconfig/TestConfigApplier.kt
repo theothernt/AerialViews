@@ -7,8 +7,10 @@ import com.neilturner.aerialviews.models.enums.ImmichImageType
 import com.neilturner.aerialviews.models.enums.ImmichVideoType
 import com.neilturner.aerialviews.models.enums.NCMemoriesImageType
 import com.neilturner.aerialviews.models.enums.NCMemoriesVideoType
+import com.neilturner.aerialviews.models.enums.OverlayType
 import com.neilturner.aerialviews.models.enums.PhotoScale
 import com.neilturner.aerialviews.models.enums.SchemeType
+import com.neilturner.aerialviews.models.enums.SlotType
 import com.neilturner.aerialviews.models.enums.VideoQuality
 import com.neilturner.aerialviews.models.prefs.AmazonVideoPrefs
 import com.neilturner.aerialviews.models.prefs.AppleVideoPrefs
@@ -117,6 +119,11 @@ object TestConfigApplier {
      */
     private fun applyOverlay(overlay: OverlayConfig?) {
         if (overlay == null) return
+        applyMetadataOverlay(overlay)
+        applySlotOverlay(overlay)
+    }
+
+    private fun applyMetadataOverlay(overlay: OverlayConfig) {
         val slot = overlay.metadataSlot
         if (slot !in 1..4) {
             Timber.w("TestConfigApplier: metadata slot $slot is outside 1-4, overlay ignored")
@@ -124,6 +131,31 @@ object TestConfigApplier {
         }
         overlay.photoFields?.let { fields -> setPhotoFields(slot, fields) }
         overlay.combinePhotoFields?.let { combine -> setCombinePhotoFields(slot, combine) }
+    }
+
+    /**
+     * Places an overlay in a slot. This lets a config enable MESSAGE1-4, which the message API
+     * enablement gate in ScreenController checks before it starts the server.
+     */
+    private fun applySlotOverlay(overlay: OverlayConfig) {
+        val slotName = overlay.slot ?: return
+        val overlayName = overlay.slotOverlay ?: return
+        val slot = enumOrNull<SlotType>(slotName)
+        val type = enumOrNull<OverlayType>(overlayName)
+        if (slot == null || type == null) {
+            Timber.w("TestConfigApplier: invalid slot '$slotName' or overlay '$overlayName'")
+            return
+        }
+        when (slot) {
+            SlotType.SLOT_BOTTOM_LEFT1 -> GeneralPrefs.slotBottomLeft1 = type
+            SlotType.SLOT_BOTTOM_LEFT2 -> GeneralPrefs.slotBottomLeft2 = type
+            SlotType.SLOT_BOTTOM_RIGHT1 -> GeneralPrefs.slotBottomRight1 = type
+            SlotType.SLOT_BOTTOM_RIGHT2 -> GeneralPrefs.slotBottomRight2 = type
+            SlotType.SLOT_TOP_LEFT1 -> GeneralPrefs.slotTopLeft1 = type
+            SlotType.SLOT_TOP_LEFT2 -> GeneralPrefs.slotTopLeft2 = type
+            SlotType.SLOT_TOP_RIGHT1 -> GeneralPrefs.slotTopRight1 = type
+            SlotType.SLOT_TOP_RIGHT2 -> GeneralPrefs.slotTopRight2 = type
+        }
     }
 
     private fun setPhotoFields(

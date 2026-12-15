@@ -51,6 +51,10 @@ data class OverlayConfig(
     val photoFields: String? = null,
     /** Show every photo field that has a value, joined by `·`, instead of only the first one. */
     val combinePhotoFields: Boolean? = null,
+    /** Optional slot to assign, for example `SLOT_TOP_LEFT1`; needs [slotOverlay]. */
+    val slot: String? = null,
+    /** Overlay type for [slot], for example `MESSAGE1` or `EMPTY`. */
+    val slotOverlay: String? = null,
 )
 
 /** Provider blocks. Any provider that is missing is disabled before the config is applied. */
