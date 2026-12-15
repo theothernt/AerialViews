@@ -249,6 +249,37 @@ internal class MetadataResolverTest {
         }
 
     @Test
+    fun `combine available fields in order without changing default fallback`() =
+        runTest {
+            val media =
+                createMedia(
+                    type = AerialMediaType.IMAGE,
+                    source = AerialMediaSource.IMMICH,
+                    albumName = "Island trip",
+                    description = "Sunset",
+                )
+            val prefs = defaultPrefs.copy(photoSelection = "ALBUM_NAME,DATE_TAKEN,DESCRIPTION")
+            assertEquals("Island trip", resolver.resolve(context, media, prefs).text)
+            val combined = prefs.copy(combinePhotoFields = true)
+            assertEquals("Island trip · Sunset", resolver.resolve(context, media, combined).text)
+        }
+
+    @Test
+    fun `combine keeps repeated values and returns blank when all fields are missing`() =
+        runTest {
+            val media = createMedia(type = AerialMediaType.IMAGE, source = AerialMediaSource.IMMICH, city = "Rome", description = "Rome")
+            val prefs =
+                defaultPrefs.copy(
+                    photoSelection = "DESCRIPTION,LOCATION",
+                    photoLocationType = LocationType.CITY,
+                    combinePhotoFields = true,
+                )
+            assertEquals("Rome · Rome", resolver.resolve(context, media, prefs).text)
+            val missing = prefs.copy(photoSelection = "DATE_TAKEN,ALBUM_NAME")
+            assertEquals("", resolver.resolve(context, media, missing).text)
+        }
+
+    @Test
     fun `resolve album name falls through when blank`(): Unit =
         runTest {
             val media =

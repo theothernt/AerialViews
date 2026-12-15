@@ -38,11 +38,25 @@ data class GeneralConfig(
     val photoScalePortrait: String? = null,
     /** `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings. */
     val photoScaleLandscape: String? = null,
+    /** Overlay metadata settings, for testing overlay changes without touching the device UI. */
+    val overlay: OverlayConfig? = null,
+)
+
+/** Overlay metadata settings for one metadata slot. */
+@Serializable
+data class OverlayConfig(
+    /** Metadata overlay slot to configure, 1 to 4. */
+    val metadataSlot: Int = 1,
+    /** Comma separated photo fields, for example `DESCRIPTION,LOCATION,DATE_TAKEN`. */
+    val photoFields: String? = null,
+    /** Show every photo field that has a value, joined by `·`, instead of only the first one. */
+    val combinePhotoFields: Boolean? = null,
 )
 
 /** Provider blocks. Any provider that is missing is disabled before the config is applied. */
 @Serializable
 data class ProviderConfigs(
+    val apple: AppleConfig? = null,
     val customFeed: CustomFeedConfig? = null,
     val samba: SambaConfig? = null,
     val samba2: SambaConfig? = null,
@@ -50,6 +64,16 @@ data class ProviderConfigs(
     val webdav2: WebDavConfig? = null,
     val immich: ImmichConfig? = null,
     val ncMemories: NcMemoriesConfig? = null,
+)
+
+@Serializable
+data class AppleConfig(
+    val enabled: Boolean = false,
+    val quality: String? = null,
+    /** `TimeOfDay` enum names, e.g. `DAY`, `NIGHT`. */
+    val timeOfDay: List<String>? = null,
+    /** `SceneType` enum names, e.g. `NATURE`, `CITY`. */
+    val scene: List<String>? = null,
 )
 
 @Serializable

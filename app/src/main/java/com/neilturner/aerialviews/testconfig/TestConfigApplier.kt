@@ -46,6 +46,8 @@ object TestConfigApplier {
     private const val NCMEMORIES_MEDIA_SELECTION_KEY = "ncmemories_media_selection"
     private const val NCMEMORIES_FAVORITES_NAME_KEY = "ncmemories_media_favorites_name"
     private const val NCMEMORIES_RECENT_NAME_KEY = "ncmemories_media_recent_name"
+    private const val APPLE_TIME_OF_DAY_KEY = "apple_videos_time_of_day"
+    private const val APPLE_SCENE_KEY = "apple_videos_scene_type"
 
     suspend fun apply(
         context: Context,
@@ -58,6 +60,7 @@ object TestConfigApplier {
         }
         applyGeneral(config.general)
         if (!partial) {
+            applyApple(context, config.providers.apple)
             applyCustomFeed(context, config.providers.customFeed)
             applySamba(config.providers.samba, secondAccount = false)
             applySamba(config.providers.samba2, secondAccount = true)
@@ -105,6 +108,46 @@ object TestConfigApplier {
         general.photoScaleLandscape?.let { value ->
             enumOrNull<PhotoScale>(value)?.let { GeneralPrefs.photoScaleLandscape = it }
         }
+        applyOverlay(general.overlay)
+    }
+
+    /**
+     * Overlay metadata is normally set through the settings screens, so a config that needs a
+     * specific field set or the `combinePhotoFields` switch writes the slot preferences here.
+     */
+    private fun applyOverlay(overlay: OverlayConfig?) {
+        if (overlay == null) return
+        val slot = overlay.metadataSlot
+        if (slot !in 1..4) {
+            Timber.w("TestConfigApplier: metadata slot $slot is outside 1-4, overlay ignored")
+            return
+        }
+        overlay.photoFields?.let { fields -> setPhotoFields(slot, fields) }
+        overlay.combinePhotoFields?.let { combine -> setCombinePhotoFields(slot, combine) }
+    }
+
+    private fun setPhotoFields(
+        slot: Int,
+        fields: String,
+    ) {
+        when (slot) {
+            1 -> GeneralPrefs.overlayMetadata1Photos = fields
+            2 -> GeneralPrefs.overlayMetadata2Photos = fields
+            3 -> GeneralPrefs.overlayMetadata3Photos = fields
+            4 -> GeneralPrefs.overlayMetadata4Photos = fields
+        }
+    }
+
+    private fun setCombinePhotoFields(
+        slot: Int,
+        combine: Boolean,
+    ) {
+        when (slot) {
+            1 -> GeneralPrefs.overlayMetadata1PhotosCombine = combine
+            2 -> GeneralPrefs.overlayMetadata2PhotosCombine = combine
+            3 -> GeneralPrefs.overlayMetadata3PhotosCombine = combine
+            4 -> GeneralPrefs.overlayMetadata4PhotosCombine = combine
+        }
     }
 
     /**
@@ -116,6 +159,22 @@ object TestConfigApplier {
         if (!GeneralPrefs.startScreensaverOnLaunch || PreferenceHelper.isExitToSettingSet()) return
         GeneralPrefs.buttonOkPress = ButtonType.EXIT_TO_SETTINGS
         Timber.i("TestConfigApplier: mapped OK press to EXIT_TO_SETTINGS for start on launch")
+    }
+
+    private fun applyApple(
+        context: Context,
+        config: AppleConfig?,
+    ) {
+        if (config == null) return
+        AppleVideoPrefs.enabled = config.enabled
+        config.quality?.let { value ->
+            enumOrNull<VideoQuality>(value)?.let { AppleVideoPrefs.quality = it }
+        }
+        // timeOfDay/scene are read-only string-set prefs exposed through ProviderPreferences, so
+        // they are written straight to the shared preferences file Kotpref uses, like the media
+        // selections below. Values are the enum names the provider filter compares against.
+        config.timeOfDay?.let { writeStringSet(context, APPLE_TIME_OF_DAY_KEY, it) }
+        config.scene?.let { writeStringSet(context, APPLE_SCENE_KEY, it) }
     }
 
     private suspend fun applyCustomFeed(

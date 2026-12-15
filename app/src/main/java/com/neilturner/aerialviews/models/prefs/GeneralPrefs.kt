@@ -78,6 +78,7 @@ object GeneralPrefs : KotprefModel() {
     var overlayMetadata1VideosFolderLevel by stringPref("1", "overlay_metadata1_video_folder_levels")
     var overlayMetadata1VideosLocationType by nullableEnumValuePref(LocationType.CITY_COUNTRY, "overlay_metadata1_video_location_type")
 
+    var overlayMetadata1PhotosCombine by booleanPref(false, "overlay_metadata1_photo_combine")
     var overlayMetadata1Photos by stringPref("DESCRIPTION,LOCATION,DATE_TAKEN", "overlay_metadata1_photos")
     var overlayMetadata1PhotosFolderLevel by stringPref("1", "overlay_metadata1_photo_folder_levels")
     var overlayMetadata1PhotosLocationType by nullableEnumValuePref(LocationType.CITY_COUNTRY, "overlay_metadata1_photo_location_type")
@@ -91,6 +92,7 @@ object GeneralPrefs : KotprefModel() {
     var overlayMetadata2VideosFolderLevel by stringPref("1", "overlay_metadata2_video_folder_levels")
     var overlayMetadata2VideosLocationType by nullableEnumValuePref(LocationType.CITY_COUNTRY, "overlay_metadata2_video_location_type")
 
+    var overlayMetadata2PhotosCombine by booleanPref(false, "overlay_metadata2_photo_combine")
     var overlayMetadata2Photos by stringPref("DESCRIPTION,LOCATION,DATE_TAKEN", "overlay_metadata2_photos")
     var overlayMetadata2PhotosFolderLevel by stringPref("1", "overlay_metadata2_photo_folder_levels")
     var overlayMetadata2PhotosLocationType by nullableEnumValuePref(LocationType.CITY_COUNTRY, "overlay_metadata2_photo_location_type")
@@ -104,6 +106,7 @@ object GeneralPrefs : KotprefModel() {
     var overlayMetadata3VideosFolderLevel by stringPref("1", "overlay_metadata3_video_folder_levels")
     var overlayMetadata3VideosLocationType by nullableEnumValuePref(LocationType.CITY_COUNTRY, "overlay_metadata3_video_location_type")
 
+    var overlayMetadata3PhotosCombine by booleanPref(false, "overlay_metadata3_photo_combine")
     var overlayMetadata3Photos by stringPref("DESCRIPTION,LOCATION,DATE_TAKEN", "overlay_metadata3_photos")
     var overlayMetadata3PhotosFolderLevel by stringPref("1", "overlay_metadata3_photo_folder_levels")
     var overlayMetadata3PhotosLocationType by nullableEnumValuePref(LocationType.CITY_COUNTRY, "overlay_metadata3_photo_location_type")
@@ -117,6 +120,7 @@ object GeneralPrefs : KotprefModel() {
     var overlayMetadata4VideosFolderLevel by stringPref("1", "overlay_metadata4_video_folder_levels")
     var overlayMetadata4VideosLocationType by nullableEnumValuePref(LocationType.CITY_COUNTRY, "overlay_metadata4_video_location_type")
 
+    var overlayMetadata4PhotosCombine by booleanPref(false, "overlay_metadata4_photo_combine")
     var overlayMetadata4Photos by stringPref("DESCRIPTION,LOCATION,DATE_TAKEN", "overlay_metadata4_photos")
     var overlayMetadata4PhotosFolderLevel by stringPref("1", "overlay_metadata4_photo_folder_levels")
     var overlayMetadata4PhotosLocationType by nullableEnumValuePref(LocationType.CITY_COUNTRY, "overlay_metadata4_photo_location_type")

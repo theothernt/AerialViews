@@ -28,18 +28,27 @@ class MainActivity :
     private lateinit var resultLauncher: ActivityResultLauncher<Intent>
     private var fromScreensaver = false
 
+    // A launch intent that opens a settings backup is handled once. Every resume used to add
+    // another import screen to the back stack, and saved state has to fit in one Binder
+    // transaction, so a stack that grows with each resume eventually stops the activity.
+    private var launchIntentHandled = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(SavedStateHelper.dropUnreadable(savedInstanceState))
+        val state = SavedStateHelper.dropUnreadable(savedInstanceState)
+        super.onCreate(state)
         binding = MainActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        if (savedInstanceState == null) {
+        if (state == null) {
             supportFragmentManager.commit {
                 replace(binding.container.id, MainFragment())
             }
         } else {
-            title = savedInstanceState.getCharSequence("TITLE_TAG")
+            title = state.getCharSequence("TITLE_TAG")
         }
+
+        // A restored back stack already holds the import screen if the launch intent asked for it
+        launchIntentHandled = state != null
 
         supportFragmentManager.addOnBackStackChangedListener {
             if (supportFragmentManager.backStackEntryCount == 0) {
@@ -66,6 +75,12 @@ class MainActivity :
             }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        launchIntentHandled = false
+    }
+
     override fun onResume() {
         super.onResume()
         lifecycleScope.launch {
@@ -79,6 +94,11 @@ class MainActivity :
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putCharSequence("TITLE_TAG", title)
+        SavedStateHelper.logSize(
+            "MainActivity",
+            outState,
+            "(back stack ${supportFragmentManager.backStackEntryCount}, fragments ${supportFragmentManager.fragments.size})",
+        )
     }
 
     private fun handleCustomLaunching(): Boolean {
@@ -100,7 +120,8 @@ class MainActivity :
         if (shouldExitApp) {
             startScreensaver()
             return true
-        } else if (hasValidIntentAndData) {
+        } else if (hasValidIntentAndData && !launchIntentHandled) {
+            launchIntentHandled = true
             val bundle =
                 Bundle().apply {
                     putParcelable("dataUri", intent.data)

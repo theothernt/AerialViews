@@ -32,6 +32,7 @@ internal class MetadataResolver(
         val photoLocationType: LocationType,
         val photoDateType: DateType,
         val photoDateCustom: String,
+        val combinePhotoFields: Boolean = false,
     )
 
     suspend fun resolve(
@@ -112,6 +113,15 @@ internal class MetadataResolver(
         preferences: Preferences,
     ): ResolvedMetadata {
         val selection = parseSelection(preferences.photoSelection)
+        if (preferences.combinePhotoFields) {
+            val fields = mutableListOf<String>()
+            for (entry in selection) {
+                val text = resolveSharedMetadata(context, media, entry, preferences)?.text?.trim().orEmpty()
+                if (text.isBlank()) continue
+                fields.add(text)
+            }
+            return ResolvedMetadata(fields.joinToString(" · "), emptyMap(), MetadataType.STATIC)
+        }
 
         for (entry in selection) {
             when (entry) {

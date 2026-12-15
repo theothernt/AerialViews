@@ -1265,6 +1265,7 @@ class ScreenController(
                     videoLocationType =
                         GeneralPrefs.overlayMetadata1VideosLocationType ?: LocationType.CITY_COUNTRY,
                     photoSelection = GeneralPrefs.overlayMetadata1Photos,
+                    combinePhotoFields = GeneralPrefs.overlayMetadata1PhotosCombine,
                     photoFolderDepth = GeneralPrefs.overlayMetadata1PhotosFolderLevel.toIntOrNull() ?: 1,
                     photoLocationType =
                         GeneralPrefs.overlayMetadata1PhotosLocationType ?: LocationType.CITY_COUNTRY,
@@ -1281,6 +1282,7 @@ class ScreenController(
                     videoLocationType =
                         GeneralPrefs.overlayMetadata2VideosLocationType ?: LocationType.CITY_COUNTRY,
                     photoSelection = GeneralPrefs.overlayMetadata2Photos,
+                    combinePhotoFields = GeneralPrefs.overlayMetadata2PhotosCombine,
                     photoFolderDepth = GeneralPrefs.overlayMetadata2PhotosFolderLevel.toIntOrNull() ?: 1,
                     photoLocationType =
                         GeneralPrefs.overlayMetadata2PhotosLocationType ?: LocationType.CITY_COUNTRY,
@@ -1297,6 +1299,7 @@ class ScreenController(
                     videoLocationType =
                         GeneralPrefs.overlayMetadata3VideosLocationType ?: LocationType.CITY_COUNTRY,
                     photoSelection = GeneralPrefs.overlayMetadata3Photos,
+                    combinePhotoFields = GeneralPrefs.overlayMetadata3PhotosCombine,
                     photoFolderDepth = GeneralPrefs.overlayMetadata3PhotosFolderLevel.toIntOrNull() ?: 1,
                     photoLocationType =
                         GeneralPrefs.overlayMetadata3PhotosLocationType ?: LocationType.CITY_COUNTRY,
@@ -1313,6 +1316,7 @@ class ScreenController(
                     videoLocationType =
                         GeneralPrefs.overlayMetadata4VideosLocationType ?: LocationType.CITY_COUNTRY,
                     photoSelection = GeneralPrefs.overlayMetadata4Photos,
+                    combinePhotoFields = GeneralPrefs.overlayMetadata4PhotosCombine,
                     photoFolderDepth = GeneralPrefs.overlayMetadata4PhotosFolderLevel.toIntOrNull() ?: 1,
                     photoLocationType =
                         GeneralPrefs.overlayMetadata4PhotosLocationType ?: LocationType.CITY_COUNTRY,

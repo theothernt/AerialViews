@@ -3,6 +3,8 @@ package com.neilturner.aerialviews.testconfig
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.chibatching.kotpref.Kotpref
+import com.neilturner.aerialviews.models.enums.VideoQuality
+import com.neilturner.aerialviews.models.prefs.AppleVideoPrefs
 import com.neilturner.aerialviews.models.prefs.GeneralPrefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -49,5 +51,32 @@ class TestConfigApplierTest {
 
         assertEquals("3", GeneralPrefs.slideshowSpeed)
         assertEquals(false, GeneralPrefs.playlistCache)
+    }
+
+    @Test
+    fun `applies an apple provider config`() {
+        val config =
+            TestConfig.parse(
+                """
+                {
+                  "name": "apple-only",
+                  "providers": {
+                    "apple": {
+                      "enabled": true,
+                      "quality": "VIDEO_1080_SDR",
+                      "timeOfDay": ["DAY", "NIGHT"],
+                      "scene": ["NATURE"]
+                    }
+                  }
+                }
+                """.trimIndent(),
+            )
+
+        runBlocking { TestConfigApplier.apply(context, config) }
+
+        assertEquals(true, AppleVideoPrefs.enabled)
+        assertEquals(VideoQuality.VIDEO_1080_SDR, AppleVideoPrefs.quality)
+        assertEquals(setOf("DAY", "NIGHT"), AppleVideoPrefs.timeOfDay)
+        assertEquals(setOf("NATURE"), AppleVideoPrefs.scene)
     }
 }
