@@ -42,5 +42,10 @@
                     android:key="projectivy_local_videos_media_store_filter_folder"
                     android:title="@string/local_videos_media_store_filter_folder_title"
                     android:summary="@string/local_videos_media_store_filter_folder_summary" />
+
+                <EditTextPreference
+                    android:key="projectivy_local_videos_exclude_filename_terms"
+                    android:title="@string/exclude_filename_terms_title"
+                    android:summary="@string/exclude_filename_terms_summary" />
         </PreferenceCategory>
 </PreferenceScreen>

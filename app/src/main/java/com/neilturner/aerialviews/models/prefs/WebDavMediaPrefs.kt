@@ -25,6 +25,7 @@ object WebDavMediaPrefs : KotprefModel(), WebDavProviderPreferences {
     override var userName by stringPref("", "webdav_media_username")
     override var password by stringPref("", "webdav_media_password")
     override var searchSubfolders by booleanPref(false, "webdav_media_search_subfolders")
+    override var excludeFilenameTerms by stringPref("", "webdav_media_exclude_filename_terms")
     override var validateSsl by booleanPref(true, "webdav_media_validate_ssl")
 
     override fun settingsHash(): String = settingsHashWithPrefix("webdav_media_")
@@ -85,6 +86,7 @@ object WebDavMediaPrefs2 : KotprefModel(), WebDavProviderPreferences {
         set(value) {
             WebDavMediaPrefs.searchSubfolders = value
         }
+    override var excludeFilenameTerms by stringPref("", "webdav_media2_exclude_filename_terms")
     override var validateSsl: Boolean
         get() = validateSslRaw
         set(value) {

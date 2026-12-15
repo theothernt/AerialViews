@@ -56,10 +56,8 @@ class LocalMediaProvider(
 
     private suspend fun folderAccessFetch(): Pair<List<AerialMedia>, String> {
         val res = context.resources
-        val selected = mutableListOf<String>()
+        val candidates = mutableListOf<String>()
         val media = mutableListOf<AerialMedia>()
-        val excluded: Int
-        val images: Int
 
         if (prefs.legacyVolume.isEmpty()) {
             return Pair(media, res.getString(R.string.local_videos_legacy_no_volume))
@@ -75,26 +73,22 @@ class LocalMediaProvider(
             return Pair(media, res.getString(R.string.local_videos_legacy_no_files_found))
         }
 
+        val excludedTerms = FileHelper.parseExcludedFilenameTerms(prefs.excludeFilenameTerms)
+
         // Only pick videos
         if (prefs.includeVideos) {
-            selected.addAll(
-                files.filter { file ->
-                    FileHelper.isSupportedVideoType(file)
-                },
-            )
+            candidates.addAll(files.filter { file -> FileHelper.isSupportedVideoType(file) })
         }
-        val videos = selected.size
 
         // Only pick images
         if (prefs.includePhotos) {
-            selected.addAll(
-                files.filter { file ->
-                    FileHelper.isSupportedImageType(file)
-                },
-            )
+            candidates.addAll(files.filter { file -> FileHelper.isSupportedImageType(file) })
         }
-        images = selected.size - videos
-        excluded = files.size - selected.size
+
+        val (selected, excluded) = candidates.partition { file -> !FileHelper.isExcludedFilename(file, excludedTerms) }
+        val videos = selected.count { file -> FileHelper.isSupportedVideoType(file) }
+        val images = selected.size - videos
+        val unsupported = files.size - selected.size - excluded.size
 
         // Create media list, adding media type
         for (file in selected) {
@@ -105,12 +99,15 @@ class LocalMediaProvider(
         }
 
         var message = String.format(res.getString(R.string.local_media_test_summary1), files.size.toString()) + "\n"
-        message += String.format(res.getString(R.string.local_media_test_summary2), excluded.toString()) + "\n"
+        message += String.format(res.getString(R.string.local_media_test_summary2), unsupported.toString()) + "\n"
         if (prefs.includeVideos) {
             message += String.format(res.getString(R.string.local_media_test_summary3), videos.toString()) + "\n"
         }
         if (prefs.includePhotos) {
             message += String.format(res.getString(R.string.local_media_test_summary4), images.toString()) + "\n"
+        }
+        if (excludedTerms.isNotEmpty()) {
+            message += String.format(res.getString(R.string.local_media_test_summary7), excluded.size.toString()) + "\n"
         }
         message += String.format(res.getString(R.string.local_media_test_summary6), media.size.toString())
         return Pair(media, message)
@@ -172,15 +169,10 @@ class LocalMediaProvider(
         return files
     }
 
-    @Suppress("JoinDeclarationAndAssignment")
     private suspend fun mediaStoreFetch(): Pair<List<AerialMedia>, String> {
         val res = context.resources!!
-        val selected = mutableListOf<String>()
+        val candidates = mutableListOf<String>()
         val media = mutableListOf<AerialMedia>()
-        val excluded: Int
-        val filtered: Int
-        val images: Int
-        val videos: Int
 
         if (prefs.filterFolder.isEmpty() &&
             prefs.filterEnabled
@@ -190,26 +182,22 @@ class LocalMediaProvider(
 
         val files = mediaStoreVideosAndImages()
 
+        val excludedTerms = FileHelper.parseExcludedFilenameTerms(prefs.excludeFilenameTerms)
+
         // Add video
         if (prefs.includeVideos) {
-            selected.addAll(
-                files.filter { file ->
-                    FileHelper.isSupportedVideoType(file)
-                },
-            )
+            candidates.addAll(files.filter { file -> FileHelper.isSupportedVideoType(file) })
         }
-        videos = selected.size
 
         // Add images
         if (prefs.includePhotos) {
-            selected.addAll(
-                files.filter { file ->
-                    FileHelper.isSupportedImageType(file)
-                },
-            )
+            candidates.addAll(files.filter { file -> FileHelper.isSupportedImageType(file) })
         }
-        images = selected.size - videos
-        excluded = files.size - selected.size
+
+        val (selected, excluded) = candidates.partition { file -> !FileHelper.isExcludedFilename(file, excludedTerms) }
+        val videos = selected.count { file -> FileHelper.isSupportedVideoType(file) }
+        val images = selected.size - videos
+        val unsupported = files.size - selected.size - excluded.size
 
         // Apply folder filter
         for (file in selected) {
@@ -222,10 +210,10 @@ class LocalMediaProvider(
             item.source = AerialMediaSource.LOCAL
             media.add(item)
         }
-        filtered = selected.size - media.size
+        val filtered = selected.size - media.size
 
         var message = String.format(res.getString(R.string.local_media_test_summary1), files.size.toString()) + "\n"
-        message += String.format(res.getString(R.string.local_media_test_summary2), excluded.toString()) + "\n"
+        message += String.format(res.getString(R.string.local_media_test_summary2), unsupported.toString()) + "\n"
         if (prefs.includeVideos) {
             message += String.format(res.getString(R.string.local_media_test_summary3), videos.toString()) + "\n"
         }
@@ -233,6 +221,9 @@ class LocalMediaProvider(
             message += String.format(res.getString(R.string.local_media_test_summary4), images.toString()) + "\n"
         }
         message += String.format(res.getString(R.string.local_media_test_summary5), filtered.toString()) + "\n"
+        if (excludedTerms.isNotEmpty()) {
+            message += String.format(res.getString(R.string.local_media_test_summary7), excluded.size.toString()) + "\n"
+        }
         message += String.format(res.getString(R.string.local_media_test_summary6), media.size.toString())
         return Pair(media, message)
     }

@@ -49,6 +49,7 @@ internal class LocalMediaProviderTest {
             every { res.getString(R.string.local_media_test_summary4) } returns "Photos found: %1\$s"
             every { res.getString(R.string.local_media_test_summary5) } returns "Excluded by filter: %1\$s"
             every { res.getString(R.string.local_media_test_summary6) } returns "Selected for playback: %1\$s"
+            every { res.getString(R.string.local_media_test_summary7) } returns "Excluded by filename: %1\$s"
         }
 
     // Deliberately not relaxed: any unstubbed Android call (e.g. a MediaStore query the code
@@ -91,6 +92,7 @@ internal class LocalMediaProviderTest {
         includePhotos: Boolean = true,
         recursive: Boolean = false,
         musicEnabled: Boolean = false,
+        excludeFilenameTerms: String = "",
     ) = FakeLocalPrefs(
         searchType = SearchType.FOLDER_ACCESS,
         legacyVolume = volume,
@@ -99,15 +101,18 @@ internal class LocalMediaProviderTest {
         includeVideos = includeVideos,
         includePhotos = includePhotos,
         musicEnabled = musicEnabled,
+        excludeFilenameTerms = excludeFilenameTerms,
     )
 
     private fun mediaStorePrefs(
         filterEnabled: Boolean = false,
         filterFolder: String = "",
+        excludeFilenameTerms: String = "",
     ) = FakeLocalPrefs(
         searchType = SearchType.MEDIA_STORE,
         filterEnabled = filterEnabled,
         filterFolder = filterFolder,
+        excludeFilenameTerms = excludeFilenameTerms,
     )
 
     private suspend fun withMockedFileHelper(block: suspend () -> Unit) {
@@ -263,6 +268,60 @@ internal class LocalMediaProviderTest {
         }
 
     @Test
+    fun `folder access excludes photos and videos whose filenames match a term`() =
+        runTest {
+            listOf("poster.jpg", "Movie.clearlogo.png", "poster-clip.mp4").forEach {
+                Files.writeString(mediaDir.resolve(it), "x")
+            }
+
+            val success = successFrom(provider(folderPrefs(excludeFilenameTerms = "clearlogo, poster")).fetch())
+
+            assertEquals(
+                setOf("day", "photo"),
+                success.media.map { it.uri.filenameWithoutExtension }.toSet(),
+            )
+            assertTrue(success.summary.contains("Excluded by filename: 3"))
+            assertTrue(success.summary.contains("Unsupported files: 1"))
+            assertTrue(success.summary.contains("Selected for playback: 2"))
+        }
+
+    @Test
+    fun `filename exclusion does not apply to folder access music`() =
+        runTest {
+            Files.writeString(mediaDir.resolve("poster-song.mp3"), "x")
+            Files.writeString(mediaDir.resolve("song.mp3"), "x")
+
+            val tracks =
+                provider(folderPrefs(musicEnabled = true, excludeFilenameTerms = "poster")).fetchMusic()
+
+            assertEquals(
+                setOf("poster-song", "song"),
+                tracks.map { it.uri.filenameWithoutExtension }.toSet(),
+            )
+        }
+
+    @Test
+    fun `media store path excludes filenames separately from the folder filter`() =
+        runTest {
+            withMockedFileHelper {
+                every { FileHelper.findLocalVideos(context) } returns
+                    listOf("/media/keep/clip.mp4", "/media/keep/poster-clip.mp4")
+                every { FileHelper.findLocalImages(context) } returns
+                    listOf("/media/keep/photo.jpg", "/media/keep/Movie.clearlogo.png")
+
+                val success =
+                    successFrom(provider(mediaStorePrefs(excludeFilenameTerms = "clearlogo, poster")).fetch())
+
+                assertEquals(
+                    setOf("clip", "photo"),
+                    success.media.map { it.uri.filenameWithoutExtension }.toSet(),
+                )
+                assertTrue(success.summary.contains("Excluded by filename: 2"))
+                assertTrue(success.summary.contains("Excluded by filter: 0"))
+            }
+        }
+
+    @Test
     fun `folder access music returns only supported audio files`() =
         runTest {
             listOf("song.mp3", "score.flac", ".hidden.mp3").forEach { Files.writeString(mediaDir.resolve(it), "x") }
@@ -287,6 +346,7 @@ internal class LocalMediaProviderTest {
         override val includePhotos: Boolean = true,
         override var filterEnabled: Boolean = false,
         override var filterFolder: String = "",
+        override var excludeFilenameTerms: String = "",
         override var legacyVolumeLabel: String = "Test volume",
         override var legacyVolume: String = "",
         override var legacyFolder: String = "",
@@ -307,6 +367,7 @@ internal class LocalMediaProviderTest {
             includePhotos = includePhotos,
             filterEnabled = filterEnabled,
             filterFolder = filterFolder,
+            excludeFilenameTerms = excludeFilenameTerms,
             legacyVolumeLabel = legacyVolumeLabel,
             legacyVolume = legacyVolume,
             legacyFolder = legacyFolder,

@@ -79,6 +79,7 @@ class LocalVideosFragment :
             updateEnabledOptions()
             updateMediaSelectionSummary()
             updateVolumeAndFolderSummary()
+            updateExcludeFilenameTermsSummary()
             findVolumeList()
         }
 
@@ -133,6 +134,13 @@ class LocalVideosFragment :
 
         updateEnabledOptions()
         updateMediaSelectionSummary()
+        updateExcludeFilenameTermsSummary()
+    }
+
+    private fun updateExcludeFilenameTermsSummary() {
+        val excludeTerms = findPreference<EditTextPreference>("local_videos_exclude_filename_terms")
+        excludeTerms?.summary =
+            LocalMediaPrefs.excludeFilenameTerms.ifEmpty { getString(R.string.exclude_filename_terms_summary) }
     }
 
     private fun updateEnabledOptions() {

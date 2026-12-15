@@ -24,6 +24,7 @@ object SambaMediaPrefs : KotprefModel(), SambaProviderPreferences {
     override var userName by stringPref("", "samba_videos_username")
     override var password by stringPref("", "samba_videos_password")
     override var searchSubfolders by booleanPref(false, "samba_videos_search_subfolders")
+    override var excludeFilenameTerms by stringPref("", "samba_videos_exclude_filename_terms")
     override var enableEncryption by booleanPref(false, "samba_videos_enable_encryption")
     override val smbDialects by stringSetPref("samba_videos_smb_dialects") {
         val smbDialects = context.resources.getStringArray(R.array.samba_videos_smb_dialects_default)
@@ -92,6 +93,7 @@ object SambaMediaPrefs2 : KotprefModel(), SambaProviderPreferences {
         set(value) {
             SambaMediaPrefs.searchSubfolders = value
         }
+    override var excludeFilenameTerms by stringPref("", "samba_videos2_exclude_filename_terms")
     override var enableEncryption: Boolean
         get() = SambaMediaPrefs.enableEncryption
         set(value) {

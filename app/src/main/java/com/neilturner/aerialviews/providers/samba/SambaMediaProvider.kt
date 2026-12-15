@@ -327,6 +327,7 @@ class SambaMediaProvider(
                     includeVideos = prefs.includeVideos,
                     includePhotos = prefs.includePhotos,
                     musicEnabled = prefs.musicEnabled,
+                    excludedTerms = FileHelper.parseExcludedFilenameTerms(prefs.excludeFilenameTerms),
                 )
             selected.addAll(selection.selected)
             val videos = selection.videos
@@ -359,6 +360,12 @@ class SambaMediaProvider(
                 message += String.format(
                     res.getString(R.string.samba_media_test_summary5),
                     music.toString(),
+                ) + "\n"
+            }
+            if (selection.excludedByFilenameTerms.isNotEmpty()) {
+                message += String.format(
+                    res.getString(R.string.samba_media_test_summary7),
+                    selection.excludedByFilename.toString(),
                 ) + "\n"
             }
             message +=
@@ -416,6 +423,10 @@ internal data class SambaSelection(
     val images: Int,
     val music: Int,
     val unsupported: Int,
+    /** Videos/photos that would have been selected but matched a filename exclusion term. */
+    val excludedByFilename: Int = 0,
+    /** The terms in effect, echoed so the summary line is only shown when exclusion is active. */
+    val excludedByFilenameTerms: List<String> = emptyList(),
 )
 
 /**
@@ -430,28 +441,33 @@ internal data class SambaSelection(
  * [SambaSelection.unsupported] subtracts [SambaSelection.music] because tracks are reported on their
  * own row; otherwise every audio file would be counted as unsupported too. When `musicEnabled` is
  * false, `music` is 0 and tracks correctly fall through to unsupported.
+ *
+ * [excludedTerms] (from `FileHelper.parseExcludedFilenameTerms`) drops videos/photos whose filename
+ * matches a term. It deliberately does not affect the music count: music is fetched separately by
+ * `fetchMusic()` and is out of scope for filename exclusion, so the summary must not under-report it.
+ * Exclusion is applied once, to the files whose type is enabled, so only those count towards
+ * [SambaSelection.excludedByFilename]; the rest stay in unsupported.
  */
 internal fun selectSambaFiles(
     files: List<Pair<String, Long>>,
     includeVideos: Boolean,
     includePhotos: Boolean,
     musicEnabled: Boolean,
+    excludedTerms: List<String> = emptyList(),
 ): SambaSelection {
-    val selected = mutableListOf<Pair<String, Long>>()
+    val candidates = mutableListOf<Pair<String, Long>>()
 
-    val videos =
-        if (includeVideos) {
-            files.filter { FileHelper.isSupportedVideoType(it.first) }.also { selected.addAll(it) }.size
-        } else {
-            0
-        }
+    if (includeVideos) {
+        candidates.addAll(files.filter { FileHelper.isSupportedVideoType(it.first) })
+    }
 
-    val images =
-        if (includePhotos) {
-            files.filter { FileHelper.isSupportedImageType(it.first) }.also { selected.addAll(it) }.size
-        } else {
-            0
-        }
+    if (includePhotos) {
+        candidates.addAll(files.filter { FileHelper.isSupportedImageType(it.first) })
+    }
+
+    val (selected, excluded) = candidates.partition { !FileHelper.isExcludedFilename(it.first, excludedTerms) }
+    val videos = selected.count { FileHelper.isSupportedVideoType(it.first) }
+    val images = selected.size - videos
 
     val music =
         if (musicEnabled) {
@@ -465,6 +481,8 @@ internal fun selectSambaFiles(
         videos = videos,
         images = images,
         music = music,
-        unsupported = files.size - selected.size - music,
+        unsupported = files.size - selected.size - music - excluded.size,
+        excludedByFilename = excluded.size,
+        excludedByFilenameTerms = excludedTerms,
     )
 }

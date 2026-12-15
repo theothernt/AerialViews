@@ -31,6 +31,7 @@ internal class WebDavMediaProviderTest {
             every { res.getString(R.string.webdav_media_test_summary3) } returns "Videos found: %1\$s"
             every { res.getString(R.string.webdav_media_test_summary4) } returns "Photos found: %1\$s"
             every { res.getString(R.string.webdav_media_test_summary5) } returns "Selected for playback: %1\$s"
+            every { res.getString(R.string.webdav_media_test_summary6) } returns "Excluded by filename: %1\$s"
         }
 
     private val context =
@@ -280,6 +281,48 @@ internal class WebDavMediaProviderTest {
             )
         }
 
+    @Test
+    fun `filename terms exclude matching photos and videos but not music`() =
+        runTest {
+            val provider =
+                WebDavMediaProvider(
+                    context = context,
+                    prefs =
+                        fakePrefs(
+                            hostName = "example.com",
+                            pathName = "/media",
+                            musicEnabled = true,
+                            excludeFilenameTerms = "clearlogo, poster",
+                        ),
+                    clientFactory = {
+                        FakeWebDavListingClient(
+                            responses =
+                                mapOf(
+                                    "http://example.com/media" to
+                                        listOf(
+                                            WebDavResourceInfo("media", isDirectory = true),
+                                            WebDavResourceInfo("clip.mp4", isDirectory = false, modifiedTimeMs = 60),
+                                            WebDavResourceInfo("poster-clip.mp4", isDirectory = false, modifiedTimeMs = 55),
+                                            WebDavResourceInfo("photo.jpg", isDirectory = false, modifiedTimeMs = 50),
+                                            WebDavResourceInfo("Movie.clearlogo.png", isDirectory = false, modifiedTimeMs = 45),
+                                            WebDavResourceInfo("poster-song.mp3", isDirectory = false, modifiedTimeMs = 40),
+                                        ),
+                                ),
+                        )
+                    },
+                )
+
+            val success = assertInstanceOf(ProviderFetchResult.Success::class.java, provider.fetch())
+
+            assertEquals(setOf("clip.mp4", "photo.jpg"), success.media.map { it.uri.filename }.toSet())
+            assertTrue(success.summary.contains("Excluded by filename: 2"))
+            // The mp3 is neither selected media nor filename-excluded, so it lands in unsupported.
+            assertTrue(success.summary.contains("Unsupported files: 1"))
+            assertTrue(success.summary.contains("Selected for playback: 2"))
+            // Music is fetched separately and is out of scope for filename exclusion.
+            assertEquals(setOf("poster-song.mp3"), provider.fetchMusic().map { it.uri.filename }.toSet())
+        }
+
     /** A share containing one video, one photo, two tracks and one unsupported file. */
     private fun mixedProvider() =
         WebDavMediaProvider(
@@ -309,6 +352,7 @@ internal class WebDavMediaProviderTest {
         searchSubfolders: Boolean = false,
         validateSsl: Boolean = true,
         musicEnabled: Boolean = false,
+        excludeFilenameTerms: String = "",
     ): WebDavProviderPreferences =
         object : WebDavProviderPreferences {
             override var enabled: Boolean = true
@@ -323,6 +367,7 @@ internal class WebDavMediaProviderTest {
             override var userName: String = ""
             override var password: String = ""
             override var searchSubfolders: Boolean = searchSubfolders
+            override var excludeFilenameTerms: String = excludeFilenameTerms
             override var validateSsl: Boolean = validateSsl
 
             override fun settingsHash(): String = "test"
