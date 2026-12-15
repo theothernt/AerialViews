@@ -40,6 +40,12 @@
                     app:entryValues="@array/overlay_metadata_photos_values"
                     app:defaultValue="@string/overlay_metadata_photos_default" />
 
+                <SwitchPreference
+                    app:key="overlay_metadata1_photo_combine"
+                    app:title="@string/combine_photo_fields"
+                    app:summary="@string/combine_photo_fields_summary"
+                    app:defaultValue="false" />
+
                 <ListPreference
                     app:isPreferenceVisible="false"
                     app:defaultValue="@string/metadata_folder_level_default"

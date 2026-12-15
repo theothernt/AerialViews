@@ -73,6 +73,25 @@ Top level keys:
 is `true` and no such mapping exists, the applier maps OK press (`button_ok_press`) to
 `EXIT_TO_SETTINGS` for the test run. It does not overwrite an existing mapping.
 
+### `overlay` block
+
+Overlay metadata is normally set in the settings screens. The optional `overlay` block sets one
+metadata slot from a config, so an overlay change can be tested without touching the device.
+
+| Key | Pref |
+|---|---|
+| `metadataSlot` | Which metadata overlay slot to change, `1` to `4` (default `1`) |
+| `photoFields` | `GeneralPrefs.overlayMetadata<N>Photos`, comma separated, for example `DESCRIPTION,LOCATION,DATE_TAKEN` |
+| `combinePhotoFields` | `GeneralPrefs.overlayMetadata<N>PhotosCombine`, shows every photo field that has a value joined by `·` instead of only the first one |
+
+The photo field names are `LOCATION`, `DATE_TAKEN`, `DESCRIPTION`, `ALBUM_NAME`, `FILENAME`,
+`FOLDER_FILENAME` and `FOLDER_ONLY`. Metadata #1 is shown by default, so a `metadataSlot` of `1`
+needs no other overlay setup. `combinePhotoFields` only affects photos; video overlays keep the
+first field behaviour.
+
+Immich serves thumbnails from a URL that ends in `thumbnail`, so `FILENAME` shows that word rather
+than the asset name. Pick other fields in an Immich config.
+
 ### Provider blocks
 
 `providers` accepts these keys. Any provider not present in the file is disabled before the

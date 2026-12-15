@@ -586,6 +586,8 @@
     <string name="overlay_metadata_videos_summary">Select and reorder metadata shown for videos</string>
 
     <string name="overlay_metadata_photos_title">Photo metadata</string>
+    <string name="combine_photo_fields">Combine photo fields</string>
+    <string name="combine_photo_fields_summary">Show all available fields in order, separated by ·, instead of just the first</string>
     <string name="overlay_metadata_photos_summary">Select and reorder metadata shown for photos</string>
 
     <string name="overlay_metadata_folder_levels_title">Folder levels to show</string>
