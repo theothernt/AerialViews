@@ -2,6 +2,7 @@ package com.neilturner.aerialviews.services
 
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -32,7 +33,9 @@ private class Harness(
     scope: TestScope,
     port: Int = 8081,
     bindAttempts: Int = 5,
+    stopDelayMs: Long = 0L,
 ) {
+    var currentPort: Int = port
     val built = mutableListOf<FakeServer>()
     val events = mutableListOf<String>()
     val results = mutableListOf<ServerStartResult>()
@@ -42,7 +45,7 @@ private class Harness(
     val lifecycle =
         KtorServerLifecycle<FakeServer>(
             scope = scope,
-            portProvider = { port },
+            portProvider = { currentPort },
             buildServer = {
                 FakeServer(it).also { server -> built += server }
             },
@@ -61,6 +64,7 @@ private class Harness(
             },
             bindAttempts = bindAttempts,
             bindRetryDelayMs = 10_000L, // Virtual time: retries must not really wait.
+            stopDelayMs = stopDelayMs,
             blockingDispatcher = StandardTestDispatcher(scope.testScheduler),
             onResult = { results += it },
             onBindRetry = { port, attempt, attempts, _ -> retries += Triple(port, attempt, attempts) },
@@ -95,8 +99,8 @@ internal class KtorServerLifecycleTest {
             }
 
         @Test
-        @DisplayName("stops the previous server before binding the new one")
-        fun `stops the previous server before binding the new one`() =
+        @DisplayName("reuses the running server when the port is unchanged")
+        fun `reuses the running server when the port is unchanged`() =
             runTest {
                 val harness = Harness(this)
 
@@ -106,9 +110,33 @@ internal class KtorServerLifecycleTest {
                 harness.lifecycle.start()
                 advanceUntilIdle()
 
-                assertEquals(listOf("stopping", "stop:8081", "stopped", "start:8081"), harness.events)
+                assertEquals(1, harness.built.size)
+                assertEquals(0, harness.built.single().stopCount)
+                assertEquals(1, harness.built.single().startCount)
+                assertSame(harness.built.single(), harness.lifecycle.activeServer)
+                val last = assertInstanceOf(ServerStartResult.Started::class.java, harness.results.last())
+                assertTrue(last.reused)
+            }
+
+        @Test
+        @DisplayName("stops the previous server before binding when the port changes")
+        fun `stops the previous server before binding when the port changes`() =
+            runTest {
+                val harness = Harness(this)
+
+                harness.lifecycle.start()
+                advanceUntilIdle()
+                harness.events.clear()
+                harness.currentPort = 9000
+                harness.lifecycle.start()
+                advanceUntilIdle()
+
+                assertEquals(listOf("stopping", "stop:8081", "stopped", "start:9000"), harness.events)
+                assertEquals(2, harness.built.size)
                 assertEquals(1, harness.built.first().stopCount)
                 assertEquals(1, harness.built.last().startCount)
+                assertEquals(9000, (harness.results.last() as ServerStartResult.Started).port)
+                assertSame(harness.built.last(), harness.lifecycle.activeServer)
             }
 
         @Test
@@ -198,6 +226,46 @@ internal class KtorServerLifecycleTest {
 
                 assertEquals(1, harness.built.single().stopCount)
                 assertNull(harness.lifecycle.activeServer)
+            }
+
+        @Test
+        @DisplayName("releases the server after the stop delay when no start follows")
+        fun `releases the server after the stop delay`() =
+            runTest {
+                val harness = Harness(this, stopDelayMs = 2_000L)
+                harness.lifecycle.start()
+                advanceUntilIdle()
+
+                harness.lifecycle.stop()
+                advanceTimeBy(1_000L)
+                runCurrent()
+                assertNotNull(harness.lifecycle.activeServer)
+                assertEquals(0, harness.built.single().stopCount)
+
+                advanceUntilIdle()
+                assertEquals(1, harness.built.single().stopCount)
+                assertNull(harness.lifecycle.activeServer)
+            }
+
+        @Test
+        @DisplayName("a start during the linger window keeps the running server")
+        fun `a start during the linger window keeps the running server`() =
+            runTest {
+                val harness = Harness(this, stopDelayMs = 2_000L)
+                harness.lifecycle.start()
+                advanceUntilIdle()
+
+                harness.lifecycle.stop()
+                advanceTimeBy(1_000L)
+                harness.lifecycle.start()
+                advanceUntilIdle()
+
+                assertEquals(1, harness.built.size)
+                assertEquals(0, harness.built.single().stopCount)
+                assertSame(harness.built.single(), harness.lifecycle.activeServer)
+                // The superseded linger stop reports Superseded after the reused start.
+                val started = harness.results.filterIsInstance<ServerStartResult.Started>().last()
+                assertTrue(started.reused)
             }
 
         @Test

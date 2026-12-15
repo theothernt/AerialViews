@@ -47,10 +47,13 @@ import java.net.BindException
  */
 object KtorServer {
     private const val DEFAULT_PORT = 8081
-    private const val BIND_ATTEMPTS = 5
-    private const val BIND_RETRY_DELAY_MS = 400L
-    private const val SHUTDOWN_GRACE_MS = 500L
-    private const val SHUTDOWN_TIMEOUT_MS = 2000L
+    private const val BIND_ATTEMPTS = 3
+    private const val BIND_RETRY_DELAY_MS = 200L
+    private const val SHUTDOWN_GRACE_MS = 100L
+    private const val SHUTDOWN_TIMEOUT_MS = 500L
+
+    /** Keep the engine bound briefly after a session ends so a quick restart can reuse it. */
+    private const val STOP_LINGER_MS = 2000L
 
     /**
      * Outlives any single screensaver session on purpose: this is a singleton, so its scope
@@ -68,6 +71,7 @@ object KtorServer {
             discardServer = ::discardServer,
             bindAttempts = BIND_ATTEMPTS,
             bindRetryDelayMs = BIND_RETRY_DELAY_MS,
+            stopDelayMs = STOP_LINGER_MS,
             onResult = ::logResult,
             onBindRetry = { port, attempt, attempts, cause ->
                 Timber.w("Port $port unavailable (attempt $attempt/$attempts): ${cause.message}")
@@ -80,7 +84,11 @@ object KtorServer {
     private var onMessageReceived: (MessageEvent) -> Unit = {}
 
     private var appContext: Context? = null
+
+    @Volatile
     private var validTextSizes: List<Int> = emptyList()
+
+    @Volatile
     private var validTextWeights: List<Int> = emptyList()
 
     /**
@@ -111,7 +119,11 @@ object KtorServer {
     private fun logResult(result: ServerStartResult) {
         when (result) {
             is ServerStartResult.Started -> {
-                Timber.i("Ktor server listening on port ${result.port}")
+                if (result.reused) {
+                    Timber.i("Ktor server reused on port ${result.port}")
+                } else {
+                    Timber.i("Ktor server listening on port ${result.port}")
+                }
             }
 
             is ServerStartResult.PortUnavailable -> {
@@ -139,7 +151,9 @@ object KtorServer {
                         Timber.e(throwable, "Ktor server coroutine failure")
                     }
                 module {
-                    messageApiModule(onMessageReceived, validTextSizes, validTextWeights)
+                    // Read the volatile callback per request so a reused engine delivers to the
+                    // current screensaver session.
+                    messageApiModule({ event -> onMessageReceived(event) }, validTextSizes, validTextWeights)
                 }
             }
 
