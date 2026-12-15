@@ -137,6 +137,11 @@ class SambaVideosFragment :
         // Encryption
         val encryption = findPreference<CheckBoxPreference>("samba_videos_enable_encryption")
         encryption?.isChecked = SambaMediaPrefs.enableEncryption
+
+        // Exclude filename terms
+        val excludeTerms = findPreference<EditTextPreference>("samba_videos_exclude_filename_terms")
+        excludeTerms?.summary =
+            excludeTerms.text.toStringOrEmpty().ifEmpty { getString(R.string.exclude_filename_terms_summary) }
     }
 
     private suspend fun testSambaConnection() {

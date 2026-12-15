@@ -54,4 +54,13 @@
                     android:key="samba_videos2_password"
                     android:title="@string/samba_videos_password_title" />
         </PreferenceCategory>
+
+        <PreferenceCategory app:title="@string/category_advanced">
+                <EditTextPreference
+                    app:dependency="samba_videos2_enabled"
+                    app:disableDependentsState="false"
+                    android:key="samba_videos2_exclude_filename_terms"
+                    android:title="@string/exclude_filename_terms_title"
+                    android:summary="@string/exclude_filename_terms_summary" />
+        </PreferenceCategory>
 </PreferenceScreen>

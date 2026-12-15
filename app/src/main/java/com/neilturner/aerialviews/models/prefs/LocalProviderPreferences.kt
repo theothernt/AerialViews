@@ -15,6 +15,9 @@ interface LocalProviderPreferences {
     var filterEnabled: Boolean
     var filterFolder: String
 
+    /** Comma-separated terms; photos/videos whose filename contains a term are skipped. Empty = off. */
+    var excludeFilenameTerms: String
+
     var legacyVolumeLabel: String
     var legacyVolume: String
     var legacyFolder: String

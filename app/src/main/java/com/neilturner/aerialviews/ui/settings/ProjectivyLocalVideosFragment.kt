@@ -8,6 +8,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
+import androidx.preference.EditTextPreference
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceManager
@@ -70,6 +71,7 @@ class ProjectivyLocalVideosFragment :
             showNvidiaShieldNoticeIfNeeded()
             enableMediaStoreOptions()
             updateMediaSelectionSummary()
+            updateExcludeFilenameTermsSummary()
         }
 
         checkForMediaPermission()
@@ -113,6 +115,16 @@ class ProjectivyLocalVideosFragment :
         }
 
         updateMediaSelectionSummary()
+        updateExcludeFilenameTermsSummary()
+    }
+
+    private fun updateExcludeFilenameTermsSummary() {
+        val excludeTerms =
+            preferenceScreen.findPreference<EditTextPreference>(
+                "projectivy_local_videos_exclude_filename_terms",
+            )
+        excludeTerms?.summary =
+            ProjectivyLocalMediaPrefs.excludeFilenameTerms.ifEmpty { getString(R.string.exclude_filename_terms_summary) }
     }
 
     private fun enableMediaStoreOptions() {

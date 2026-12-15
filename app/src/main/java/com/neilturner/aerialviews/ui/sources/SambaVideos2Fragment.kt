@@ -117,6 +117,10 @@ class SambaVideos2Fragment :
         } else {
             password?.summary = getString(R.string.samba_videos_password_summary)
         }
+
+        val excludeTerms = findPreference<EditTextPreference>("samba_videos2_exclude_filename_terms")
+        excludeTerms?.summary =
+            SambaMediaPrefs2.excludeFilenameTerms.ifEmpty { getString(R.string.exclude_filename_terms_summary) }
     }
 
     private suspend fun testSambaConnection() {

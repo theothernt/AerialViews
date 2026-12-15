@@ -85,6 +85,13 @@
                     app:title="@string/webdav_media_search_subfolders_title"
                     app:summary="@string/webdav_media_search_subfolders_summary" />
 
+                <EditTextPreference
+                    app:dependency="webdav_media_enabled"
+                    app:disableDependentsState="false"
+                    android:key="webdav_media_exclude_filename_terms"
+                    android:title="@string/exclude_filename_terms_title"
+                    android:summary="@string/exclude_filename_terms_summary" />
+
                 <Preference
                     app:title="@string/webdav_media2_options_title"
                     app:summary="@string/webdav_media2_options_summary"

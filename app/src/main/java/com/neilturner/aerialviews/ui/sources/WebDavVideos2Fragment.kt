@@ -113,6 +113,10 @@ class WebDavVideos2Fragment :
         } else {
             password?.summary = getString(R.string.webdav_media_password_summary)
         }
+
+        val excludeTerms = findPreference<EditTextPreference>("webdav_media2_exclude_filename_terms")
+        excludeTerms?.summary =
+            WebDavMediaPrefs2.excludeFilenameTerms.ifEmpty { getString(R.string.exclude_filename_terms_summary) }
     }
 
     private fun setupValidation() {

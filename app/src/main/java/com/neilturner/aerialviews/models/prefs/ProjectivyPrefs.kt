@@ -110,6 +110,7 @@ object ProjectivyLocalMediaPrefs : KotprefModel(), LocalProviderPreferences {
 
     override var filterEnabled by booleanPref(false, "projectivy_local_videos_media_store_filter_enabled")
     override var filterFolder by stringPref("", "projectivy_local_videos_media_store_filter_folder")
+    override var excludeFilenameTerms by stringPref("", "projectivy_local_videos_exclude_filename_terms")
 
     override var legacyVolumeLabel by stringPref("", "projectivy_local_videos_legacy_volume_label")
     override var legacyVolume by stringPref("", "projectivy_local_videos_legacy_volume")

@@ -135,9 +135,7 @@ internal class WebDavMediaProvider(
     ): WebDavConnectionTestResult =
         withContext(Dispatchers.IO) {
             val res = context.resources
-            val selected = mutableListOf<Pair<String, String?>>()
-            val excluded: Int
-            val images: Int
+            val candidates = mutableListOf<Pair<String, String?>>()
 
             val client =
                 try {
@@ -157,16 +155,20 @@ internal class WebDavMediaProvider(
                     return@withContext formatWebDavConnectionError(endpoint, ex)
                 }
 
+            val excludedTerms = FileHelper.parseExcludedFilenameTerms(prefs.excludeFilenameTerms)
+
             if (prefs.includeVideos) {
-                selected.addAll(files.filter { FileHelper.isSupportedVideoType(it.first) }.map { it.first to it.third })
+                candidates.addAll(files.filter { FileHelper.isSupportedVideoType(it.first) }.map { it.first to it.third })
             }
-            val videos = selected.size
 
             if (prefs.includePhotos) {
-                selected.addAll(files.filter { FileHelper.isSupportedImageType(it.first) }.map { it.first to it.third })
+                candidates.addAll(files.filter { FileHelper.isSupportedImageType(it.first) }.map { it.first to it.third })
             }
-            images = selected.size - videos
-            excluded = files.size - selected.size
+
+            val (selected, excluded) = candidates.partition { !FileHelper.isExcludedFilename(it.first, excludedTerms) }
+            val videos = selected.count { FileHelper.isSupportedVideoType(it.first) }
+            val images = selected.size - videos
+            val unsupported = files.size - selected.size - excluded.size
 
             var message =
                 String.format(
@@ -175,7 +177,7 @@ internal class WebDavMediaProvider(
                 ) + "\n"
             message += String.format(
                 res.getString(R.string.webdav_media_test_summary2),
-                excluded.toString(),
+                unsupported.toString(),
             ) + "\n"
             if (prefs.includeVideos) {
                 message += String.format(
@@ -187,6 +189,12 @@ internal class WebDavMediaProvider(
                 message += String.format(
                     res.getString(R.string.webdav_media_test_summary4),
                     images.toString(),
+                ) + "\n"
+            }
+            if (excludedTerms.isNotEmpty()) {
+                message += String.format(
+                    res.getString(R.string.webdav_media_test_summary6),
+                    excluded.size.toString(),
                 ) + "\n"
             }
             message +=

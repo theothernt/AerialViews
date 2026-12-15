@@ -99,6 +99,74 @@ internal class SelectSambaFilesTest {
         assertFalse(result.selected.any { (path, _) -> path.contains(".mp3") || path.contains(".flac") })
     }
 
+    @Test
+    fun `filename terms exclude matching videos and photos`() {
+        val share =
+            listOf(
+                "/media/clip.mp4" to 50L,
+                "/media/poster-clip.mp4" to 45L,
+                "/media/photo.jpg" to 40L,
+                "/media/Movie.clearlogo.png" to 35L,
+                "/media/poster/song.mp3" to 30L,
+            )
+
+        val result =
+            selectSambaFiles(
+                share,
+                includeVideos = true,
+                includePhotos = true,
+                musicEnabled = true,
+                excludedTerms = listOf("clearlogo", "poster"),
+            )
+
+        assertEquals(listOf("/media/clip.mp4", "/media/photo.jpg"), result.selected.map { it.first })
+        assertEquals(1, result.videos)
+        assertEquals(1, result.images)
+        // Music count is unaffected: exclusion does not apply to fetchMusic().
+        assertEquals(1, result.music)
+        assertEquals(2, result.excludedByFilename)
+        assertEquals(0, result.unsupported)
+        assertEquals(
+            share.size,
+            result.videos + result.images + result.music + result.unsupported + result.excludedByFilename,
+            "Summary rows must sum to the number of files found",
+        )
+    }
+
+    @Test
+    fun `excluded files only count towards filename exclusion when their type is included`() {
+        val share =
+            listOf(
+                "/media/poster.mp4" to 20L,
+                "/media/poster.jpg" to 10L,
+            )
+
+        val videosOnly =
+            selectSambaFiles(
+                share,
+                includeVideos = true,
+                includePhotos = false,
+                musicEnabled = false,
+                excludedTerms = listOf("poster"),
+            )
+
+        assertEquals(1, videosOnly.excludedByFilename)
+        assertEquals(1, videosOnly.unsupported, "The photo is unsupported (photos off), not filename-excluded")
+        assertEquals(
+            share.size,
+            videosOnly.videos + videosOnly.images + videosOnly.music + videosOnly.unsupported + videosOnly.excludedByFilename,
+        )
+    }
+
+    @Test
+    fun `no terms behaves exactly as before`() {
+        val result = selectSambaFiles(mixedShare, includeVideos = true, includePhotos = true, musicEnabled = true)
+
+        assertEquals(0, result.excludedByFilename)
+        assertTrue(result.excludedByFilenameTerms.isEmpty())
+        assertEquals(mixedShare.size, result.videos + result.images + result.music + result.unsupported + result.excludedByFilename)
+    }
+
     /** One video, one photo, two tracks and two unrecognised files. */
     private val mixedShare =
         listOf(

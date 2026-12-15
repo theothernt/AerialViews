@@ -354,6 +354,7 @@ internal class WebDavMediaProviderHttpTest {
                     override var userName: String = ""
                     override var password: String = ""
                     override var searchSubfolders: Boolean = searchSubfolders
+                    override var excludeFilenameTerms: String = ""
                     override var validateSsl: Boolean = true
 
                     override fun settingsHash(): String = "test"

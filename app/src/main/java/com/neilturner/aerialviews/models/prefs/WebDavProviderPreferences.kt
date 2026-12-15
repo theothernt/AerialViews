@@ -16,6 +16,9 @@ interface WebDavProviderPreferences {
     var userName: String
     var password: String
     var searchSubfolders: Boolean
+
+    /** Comma-separated terms; photos/videos whose filename contains a term are skipped. Empty = off. */
+    var excludeFilenameTerms: String
     var validateSsl: Boolean
 
     fun settingsHash(): String

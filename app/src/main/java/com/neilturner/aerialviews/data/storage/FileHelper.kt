@@ -50,6 +50,35 @@ object FileHelper {
 
     fun isDotOrHiddenFile(filename: String): Boolean = filename.startsWith(".")
 
+    /**
+     * Parses a comma-separated list of filename exclusion terms (as entered in settings).
+     * Terms are trimmed and lowercased; blank entries (e.g. from a trailing comma) are dropped.
+     * An empty result means filename exclusion is inactive.
+     */
+    fun parseExcludedFilenameTerms(raw: String): List<String> =
+        raw
+            .split(',')
+            .map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+
+    /**
+     * True if the leaf filename of [pathOrFilename] contains any of [terms] (case-insensitive).
+     * Only the filename is matched, never folder/path segments, so a folder named e.g.
+     * "poster" does not exclude every file inside it. [terms] should come from
+     * [parseExcludedFilenameTerms] (already lowercased) so they are parsed once per fetch.
+     */
+    fun isExcludedFilename(
+        pathOrFilename: String,
+        terms: List<String>,
+    ): Boolean {
+        if (terms.isEmpty()) {
+            return false
+        }
+        val filename = pathOrFilename.substringAfterLast('/').substringAfterLast('\\')
+        return terms.any { filename.contains(it, ignoreCase = true) }
+    }
+
     fun isSupportedVideoType(filename: String): Boolean =
         filename.endsWith(".mov", true) ||
             filename.endsWith(".mp4", true) ||

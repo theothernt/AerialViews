@@ -75,6 +75,13 @@
                     app:title="@string/samba_videos_search_subfolders_title"
                     app:summary="@string/samba_videos_search_subfolders_summary" />
 
+                <EditTextPreference
+                    app:dependency="samba_videos_enabled"
+                    app:disableDependentsState="false"
+                    android:key="samba_videos_exclude_filename_terms"
+                    android:title="@string/exclude_filename_terms_title"
+                    android:summary="@string/exclude_filename_terms_summary" />
+
                 <CheckBoxPreference
                     app:dependency="samba_videos_enabled"
                     app:disableDependentsState="false"
