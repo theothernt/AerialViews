@@ -1,0 +1,32 @@
+{
+  "name": "immich-album",
+  "description": "Immich random photos with the album name overlay field. Random search results have no album membership, so this exercises the on-demand /api/albums?assetId=... lookup and falls back to the date when there is no album.",
+  "general": {
+    "playlistCache": false,
+    "startScreensaverOnLaunch": true,
+    "shuffleVideos": false,
+    "autoTimeOfDay": false,
+    "wifiOnly": false,
+    "slideshowSpeed": "3",
+    "overlay": {
+      "metadataSlot": 1,
+      "photoFields": "ALBUM_NAME,DATE_TAKEN"
+    }
+  },
+  "providers": {
+    "immich": {
+      "enabled": true,
+      "url": "http://203.0.113.70:2283",
+      "pathName": "",
+      "apiKey": "00000000-0000-0000-0000-000000000000",
+      "authType": "API_KEY",
+      "validateSsl": false,
+      "imageType": "PREVIEW",
+      "videoType": "TRANSCODED",
+      "mediaSelection": ["PHOTOS"],
+      "includeFavorites": "DISABLED",
+      "includeRandom": "100",
+      "includeRecent": "DISABLED"
+    }
+  }
+}

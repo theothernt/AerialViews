@@ -54,6 +54,30 @@ class TestConfigApplierTest {
     }
 
     @Test
+    fun `applies overlay metadata settings`() {
+        val config =
+            TestConfig.parse(
+                """
+                {
+                  "name": "overlay",
+                  "general": {
+                    "overlay": {
+                      "metadataSlot": 2,
+                      "photoFields": "ALBUM_NAME,DESCRIPTION",
+                      "combinePhotoFields": true
+                    }
+                  }
+                }
+                """.trimIndent(),
+            )
+
+        runBlocking { TestConfigApplier.apply(context, config, partial = true) }
+
+        assertEquals("ALBUM_NAME,DESCRIPTION", GeneralPrefs.overlayMetadata2Photos)
+        assertEquals(true, GeneralPrefs.overlayMetadata2PhotosCombine)
+    }
+
+    @Test
     fun `applies an apple provider config`() {
         val config =
             TestConfig.parse(
