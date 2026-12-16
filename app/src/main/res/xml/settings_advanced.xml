@@ -46,6 +46,12 @@
                     app:title="@string/advanced_philips_dolby_vision_fix_title" />
 
                 <CheckBoxPreference
+                    app:defaultValue="false"
+                    app:key="tcl_decoder_recovery"
+                    app:summary="@string/advanced_tcl_decoder_recovery_summary"
+                    app:title="@string/advanced_tcl_decoder_recovery_title" />
+
+                <CheckBoxPreference
                     app:defaultValue="true"
                     app:key="mute_disables_audio_track"
                     app:summary="@string/advanced_mute_disables_audio_track_summary"

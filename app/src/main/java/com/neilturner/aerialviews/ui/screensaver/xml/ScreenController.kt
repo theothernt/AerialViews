@@ -744,7 +744,10 @@ class ScreenController(
             }.withEndAction {
                 // Hide content views after faded out
                 videoViewBinding.root.visibility = View.INVISIBLE
-                // Let setVideo() replace the source without forcing a Realtek codec teardown.
+                // TCL sets need setVideo() to replace the source without a forced codec teardown.
+                if (!GeneralPrefs.tclDecoderRecovery) {
+                    videoViewBinding.videoPlayer.stop()
+                }
 
                 imageViewBinding.root.visibility = View.INVISIBLE
                 imageViewBinding.imagePlayer.stop()
@@ -1158,7 +1161,9 @@ class ScreenController(
     private fun handleError() {
         if (blackOutMode) return
 
-        recreateVideoPlayer()
+        if (GeneralPrefs.tclDecoderRecovery) {
+            recreateVideoPlayer()
+        }
 
         mainScope.launch {
             delay(ERROR_DELAY.milliseconds)
@@ -1223,7 +1228,7 @@ class ScreenController(
         fadeOutCurrentItem()
     }
 
-    override fun onVideoFirstFrame() {
+    override fun onVideoPrepared() {
         if (!blackOutMode && PlaybackCallbacks.videoEventAppliesTo(currentMedia?.type)) fadeInNextItem()
     }
 

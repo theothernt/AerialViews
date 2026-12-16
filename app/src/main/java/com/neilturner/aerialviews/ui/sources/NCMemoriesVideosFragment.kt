@@ -174,11 +174,11 @@ class NCMemoriesVideosFragment :
     }
 
     private suspend fun testNCMemoriesConnection() {
-        val loadingMessage = getString(R.string.message_media_searching)
+        val context = context ?: return
         val progressDialog =
             DialogHelper.progressDialog(
-                requireContext(),
-                loadingMessage,
+                context,
+                context.getString(R.string.message_media_searching),
             )
         progressDialog.show()
 
@@ -186,29 +186,31 @@ class NCMemoriesVideosFragment :
         NCMemoriesMediaPrefs.isTestConnection = true
         val message =
             try {
-                val provider = NCMemoriesMediaProvider(requireContext(), NCMemoriesMediaPrefs)
+                val provider = NCMemoriesMediaProvider(context, NCMemoriesMediaPrefs)
                 when (val result = provider.fetch()) {
                     is ProviderFetchResult.Success -> result.summary
                     is ProviderFetchResult.Error -> result.message
                 }
             } finally {
                 NCMemoriesMediaPrefs.isTestConnection = false
+                progressDialog.dismiss()
             }
 
-        progressDialog.dismiss()
+        if (!isAdded) return
+
         DialogHelper.showOnMain(
-            requireContext(),
-            getString(R.string.ncmemories_media_test_results),
+            context,
+            context.getString(R.string.ncmemories_media_test_results),
             message,
         )
     }
 
     private suspend fun pickAlbums() {
-        val loadingMessage = getString(R.string.message_media_searching)
+        val context = context ?: return
         val progressDialog =
             DialogHelper.progressDialog(
-                requireContext(),
-                loadingMessage,
+                context,
+                context.getString(R.string.message_media_searching),
             )
         progressDialog.show()
 
@@ -218,29 +220,35 @@ class NCMemoriesVideosFragment :
                 NCMemoriesMediaPrefs.password.isNotEmpty()
 
         if (allCredentialsPresent) {
-            val provider = NCMemoriesMediaProvider(requireContext(), NCMemoriesMediaPrefs)
+            val provider = NCMemoriesMediaProvider(context, NCMemoriesMediaPrefs)
             provider.fetchAlbums().fold(
                 onSuccess = { albums ->
                     progressDialog.dismiss()
-                    showAlbumMultiSelectDialog(albums)
+                    if (isAdded) {
+                        showAlbumMultiSelectDialog(albums)
+                    }
                 },
                 onFailure = { exception ->
                     Timber.e(exception, "Failed to load albums for selection")
                     progressDialog.dismiss()
-                    DialogHelper.show(
-                        requireContext(),
-                        "Error",
-                        getString(R.string.ncmemories_media_fetch_albums_error) + ": ${exception.message}",
-                    )
+                    if (isAdded) {
+                        DialogHelper.show(
+                            context,
+                            "Error",
+                            context.getString(R.string.ncmemories_media_fetch_albums_error) + ": ${exception.message}",
+                        )
+                    }
                 },
             )
         } else {
             progressDialog.dismiss()
-            DialogHelper.show(
-                requireContext(),
-                "Configuration Required",
-                "Please configure server URL, username and password first.",
-            )
+            if (isAdded) {
+                DialogHelper.show(
+                    context,
+                    "Configuration Required",
+                    "Please configure server URL, username and password first.",
+                )
+            }
         }
     }
 

@@ -87,21 +87,27 @@ class CustomFeedFragment : MenuStateFragment() {
     }
 
     private suspend fun validateUrls(): Boolean {
-        val loadingMessage = getString(R.string.message_media_searching)
+        val context = context ?: return false
         val progressDialog =
             DialogHelper.progressDialog(
-                requireContext(),
-                loadingMessage,
+                context,
+                context.getString(R.string.message_media_searching),
             )
         progressDialog.show()
 
-        val provider = CustomFeedProvider(requireContext(), CustomFeedPrefs)
-        val resultMessage = provider.fetchTest()
-        progressDialog.dismiss()
+        val provider = CustomFeedProvider(context, CustomFeedPrefs)
+        val resultMessage =
+            try {
+                provider.fetchTest()
+            } finally {
+                progressDialog.dismiss()
+            }
+
+        if (!isAdded) return CustomFeedPrefs.urlsCache.isNotBlank()
 
         DialogHelper.showOnMain(
-            requireContext(),
-            resources.getString(R.string.samba_videos_test_results),
+            context,
+            context.getString(R.string.samba_videos_test_results),
             resultMessage,
         )
 

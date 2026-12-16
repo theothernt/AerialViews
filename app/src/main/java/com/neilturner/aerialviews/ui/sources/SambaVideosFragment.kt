@@ -145,25 +145,30 @@ class SambaVideosFragment :
     }
 
     private suspend fun testSambaConnection() {
-        val loadingMessage = getString(R.string.message_media_searching)
+        val context = context ?: return
         val progressDialog =
             DialogHelper.progressDialog(
-                requireContext(),
-                loadingMessage,
+                context,
+                context.getString(R.string.message_media_searching),
             )
         progressDialog.show()
 
-        val provider = SambaMediaProvider(requireContext(), SambaMediaPrefs)
+        val provider = SambaMediaProvider(context, SambaMediaPrefs)
         val message =
-            when (val result = provider.fetch()) {
-                is ProviderFetchResult.Success -> result.summary
-                is ProviderFetchResult.Error -> result.message
+            try {
+                when (val result = provider.fetch()) {
+                    is ProviderFetchResult.Success -> result.summary
+                    is ProviderFetchResult.Error -> result.message
+                }
+            } finally {
+                progressDialog.dismiss()
             }
 
-        progressDialog.dismiss()
+        if (!isAdded) return
+
         DialogHelper.showOnMain(
-            requireContext(),
-            resources.getString(R.string.samba_videos_test_results),
+            context,
+            context.getString(R.string.samba_videos_test_results),
             message,
         )
     }

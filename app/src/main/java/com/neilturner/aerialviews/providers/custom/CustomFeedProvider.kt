@@ -17,6 +17,7 @@ import com.neilturner.aerialviews.models.videos.AerialMediaMetadata
 import com.neilturner.aerialviews.providers.MediaProvider
 import com.neilturner.aerialviews.providers.ProviderFetchResult
 import com.neilturner.aerialviews.utils.filenameWithoutExtension
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -244,6 +245,8 @@ class CustomFeedProvider(
                             errorMessages[url] = "CSV contains no supported media items"
                             Timber.w("CSV parsed successfully but contained no supported media items: $url")
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         errorMessages[url] = "Failed to parse CSV: ${e.message}"
                         Timber.w(e, "CSV validation failed for URL: $url")
@@ -263,6 +266,8 @@ class CustomFeedProvider(
                         } else {
                             errorMessages[url] = "entries.json contains no media"
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         errorMessages[url] = "Failed to parse entries.json: ${e.message}"
                     }
@@ -286,6 +291,8 @@ class CustomFeedProvider(
                 } else {
                     errorMessages[url] = "URL does not contain a valid manifest.json"
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.w(e, "Failed to test URL: $url")
                 errorMessages[url] = e.message ?: "Unknown error"
@@ -303,6 +310,8 @@ class CustomFeedProvider(
                 totalVideos += videoCount
                 totalPhotos += photoCount
                 Timber.d("Found $videoCount videos and $photoCount photos in $entriesUrl")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.w(e, "Failed to count media from: $entriesUrl")
             }
@@ -315,6 +324,8 @@ class CustomFeedProvider(
                 totalCsvVideos += csvItems.count { it.type == AerialMediaType.VIDEO }
                 totalCsvPhotos += csvItems.count { it.type == AerialMediaType.IMAGE }
                 Timber.d("Found ${csvItems.size} media items in $csvUrl")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.w(e, "Failed to count media items from: $csvUrl")
             }
@@ -442,6 +453,8 @@ class CustomFeedProvider(
                 val manifest = apiService.getManifest(url)
                 Timber.i("Manifest name: ${manifest.name}")
                 manifestUrls.add(manifest.manifestUrl)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.d("URL is not a manifest format: $url - ${e.message}")
             }
@@ -457,6 +470,8 @@ class CustomFeedProvider(
                 }
 
                 manifestUrls.addAll(entriesUrls)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.d("URL is not a manifest list format: $url - ${e.message}")
             }

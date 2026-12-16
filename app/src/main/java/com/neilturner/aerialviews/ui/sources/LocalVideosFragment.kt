@@ -179,17 +179,19 @@ class LocalVideosFragment :
             ?.setSummaryFromValues(LocalMediaPrefs.mediaSelection)
     }
 
-    private suspend fun testLocalVideosFilter() =
+    private suspend fun testLocalVideosFilter() {
+        val context = context ?: return
         withContext(Dispatchers.IO) {
-            val provider = LocalMediaProvider(requireContext(), LocalMediaPrefs)
+            val provider = LocalMediaProvider(context, LocalMediaPrefs)
             val message =
                 when (val result = provider.fetch()) {
                     is ProviderFetchResult.Success -> result.summary
                     is ProviderFetchResult.Error -> result.message
                 }
             ensureActive()
-            DialogHelper.showOnMain(requireContext(), resources.getString(R.string.local_videos_test_results), message)
+            DialogHelper.showOnMain(context, context.getString(R.string.local_videos_test_results), message)
         }
+    }
 
     private fun checkForMediaPermission() {
         if (PermissionHelper.hasVideoImagePermission(requireContext())) {

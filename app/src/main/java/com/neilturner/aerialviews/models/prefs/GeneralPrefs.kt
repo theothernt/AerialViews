@@ -299,6 +299,7 @@ object GeneralPrefs : KotprefModel() {
     var refreshRateSwitching by booleanPref(false, "refresh_rate_switching")
     var allowFallbackDecoders by booleanPref(false, "allow_fallback_decoders")
     var philipsDolbyVisionFix by booleanPref(false, "philips_dolby_vision_fix")
+    var tclDecoderRecovery by booleanPref(false, "tcl_decoder_recovery")
     var reduceBufferMemory by booleanPref(false, "reduce_buffer_memory")
     var muteDisablesAudioTrack by booleanPref(true, "mute_disables_audio_track")
     var alwaysProvideAudioTrack by booleanPref(false, "always_provide_audio_track")

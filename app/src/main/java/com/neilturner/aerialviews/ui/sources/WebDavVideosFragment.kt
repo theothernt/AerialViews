@@ -147,22 +147,27 @@ class WebDavVideosFragment :
     }
 
     private suspend fun testWebDavConnection() {
-        val loadingMessage = getString(R.string.message_media_searching)
+        val context = context ?: return
         val progressDialog =
             DialogHelper.progressDialog(
-                requireContext(),
-                loadingMessage,
+                context,
+                context.getString(R.string.message_media_searching),
             )
         progressDialog.show()
 
-        val provider = WebDavMediaProvider(requireContext(), WebDavMediaPrefs)
+        val provider = WebDavMediaProvider(context, WebDavMediaPrefs)
         val message =
-            when (val result = provider.fetch()) {
-                is ProviderFetchResult.Success -> result.summary
-                is ProviderFetchResult.Error -> result.message
+            try {
+                when (val result = provider.fetch()) {
+                    is ProviderFetchResult.Success -> result.summary
+                    is ProviderFetchResult.Error -> result.message
+                }
+            } finally {
+                progressDialog.dismiss()
             }
 
-        progressDialog.dismiss()
-        DialogHelper.showOnMain(requireContext(), resources.getString(R.string.webdav_media_test_results), message)
+        if (!isAdded) return
+
+        DialogHelper.showOnMain(context, context.getString(R.string.webdav_media_test_results), message)
     }
 }
