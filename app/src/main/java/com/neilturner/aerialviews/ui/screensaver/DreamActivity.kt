@@ -87,10 +87,11 @@ class DreamActivity :
         hideSystemUI(window)
 
         if (this::screenController.isInitialized) {
-            Timber.d("onAttachedToWindow called again with an active screenController — releasing it first")
+            Timber.d("onAttachedToWindow called again with an active screenController - releasing it first")
             screenController.stop()
         }
 
+        DreamTiming.start("launch")
         // Start playback, etc
         screenController =
             if (GeneralPrefs.localeScreensaver.startsWith("default")) {

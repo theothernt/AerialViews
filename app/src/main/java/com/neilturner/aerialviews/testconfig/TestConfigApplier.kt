@@ -1,6 +1,7 @@
 package com.neilturner.aerialviews.testconfig
 
 import android.content.Context
+import com.neilturner.aerialviews.data.PlaylistCacheRepository
 import com.neilturner.aerialviews.models.enums.ButtonType
 import com.neilturner.aerialviews.models.enums.ImmichAuthType
 import com.neilturner.aerialviews.models.enums.ImmichImageType
@@ -10,6 +11,7 @@ import com.neilturner.aerialviews.models.enums.NCMemoriesVideoType
 import com.neilturner.aerialviews.models.enums.OverlayType
 import com.neilturner.aerialviews.models.enums.PhotoScale
 import com.neilturner.aerialviews.models.enums.SchemeType
+import com.neilturner.aerialviews.models.enums.SearchType
 import com.neilturner.aerialviews.models.enums.SlotType
 import com.neilturner.aerialviews.models.enums.VideoQuality
 import com.neilturner.aerialviews.models.prefs.AmazonVideoPrefs
@@ -40,16 +42,8 @@ import timber.log.Timber
  * button mappings alone.
  */
 object TestConfigApplier {
-    private const val SAMBA_MEDIA_SELECTION_KEY = "samba_media_selection"
-    private const val WEBDAV_MEDIA_SELECTION_KEY = "webdav_media_selection"
-    private const val IMMICH_MEDIA_SELECTION_KEY = "immich_media_selection"
-    private const val IMMICH_SELECTED_ALBUM_IDS_KEY = "immich_media_selected_album_ids"
-    private const val IMMICH_INCLUDE_RATINGS_KEY = "immich_media_include_ratings"
-    private const val NCMEMORIES_MEDIA_SELECTION_KEY = "ncmemories_media_selection"
     private const val NCMEMORIES_FAVORITES_NAME_KEY = "ncmemories_media_favorites_name"
     private const val NCMEMORIES_RECENT_NAME_KEY = "ncmemories_media_recent_name"
-    private const val APPLE_TIME_OF_DAY_KEY = "apple_videos_time_of_day"
-    private const val APPLE_SCENE_KEY = "apple_videos_scene_type"
 
     suspend fun apply(
         context: Context,
@@ -60,17 +54,21 @@ object TestConfigApplier {
             disableAllProviders()
             ensureExitToSettings()
         }
+        if (config.general.clearPlaylistCache == true) {
+            PlaylistCacheRepository(context).clearCache()
+        }
         applyGeneral(config.general)
         if (!partial) {
-            applyApple(context, config.providers.apple)
+            applyLocal(config.providers.local)
+            applyApple(config.providers.apple)
             applyCustomFeed(context, config.providers.customFeed)
             applySamba(config.providers.samba, secondAccount = false)
             applySamba(config.providers.samba2, secondAccount = true)
             applyWebDav(config.providers.webdav, secondAccount = false)
             applyWebDav(config.providers.webdav2, secondAccount = true)
-            applyImmich(context, config.providers.immich)
+            applyImmich(config.providers.immich)
             applyNCMemories(context, config.providers.ncMemories)
-            applyMediaSelections(context, config.providers)
+            applyMediaSelections(config.providers)
         }
 
         val summary = config.name.ifBlank { "unnamed" }
@@ -104,6 +102,12 @@ object TestConfigApplier {
         general.slideshowSpeed?.let { GeneralPrefs.slideshowSpeed = it }
         general.messageApiEnabled?.let { GeneralPrefs.messageApiEnabled = it }
         general.messageApiPort?.let { GeneralPrefs.messageApiPort = it }
+        general.useComposeScreensaver?.let { GeneralPrefs.useComposeScreensaver = it }
+        general.screensaverEngine?.let { applyScreensaverEngine(it) }
+        general.removeDuplicates?.let { GeneralPrefs.removeDuplicates = it }
+        general.buttonRightPress?.let { value ->
+            enumOrNull<ButtonType>(value)?.let { GeneralPrefs.buttonRightPress = it }
+        }
         general.photoScalePortrait?.let { value ->
             enumOrNull<PhotoScale>(value)?.let { GeneralPrefs.photoScalePortrait = it }
         }
@@ -111,6 +115,14 @@ object TestConfigApplier {
             enumOrNull<PhotoScale>(value)?.let { GeneralPrefs.photoScaleLandscape = it }
         }
         applyOverlay(general.overlay)
+    }
+
+    private fun applyScreensaverEngine(value: String) {
+        when (val engine = value.trim().uppercase()) {
+            "COMPOSE", "LEGACY" -> GeneralPrefs.screensaverEngineOverride = engine
+            "AUTO", "" -> GeneralPrefs.screensaverEngineOverride = ""
+            else -> Timber.w("TestConfigApplier: unknown screensaver engine '$value', keeping current selection")
+        }
     }
 
     /**
@@ -193,20 +205,30 @@ object TestConfigApplier {
         Timber.i("TestConfigApplier: mapped OK press to EXIT_TO_SETTINGS for start on launch")
     }
 
-    private fun applyApple(
-        context: Context,
-        config: AppleConfig?,
-    ) {
+    private fun applyLocal(config: LocalConfig?) {
+        if (config == null) return
+        LocalMediaPrefs.enabled = config.enabled
+        config.searchType?.let { value ->
+            enumOrNull<SearchType>(value)?.let { LocalMediaPrefs.searchType = it }
+        }
+        config.mediaSelection?.let { replaceStringSet(LocalMediaPrefs.mediaSelection, it) }
+        config.filterEnabled?.let { LocalMediaPrefs.filterEnabled = it }
+        config.filterFolder?.let { LocalMediaPrefs.filterFolder = it }
+        config.excludeFilenameTerms?.let { LocalMediaPrefs.excludeFilenameTerms = it }
+        config.legacyVolume?.let { LocalMediaPrefs.legacyVolume = it }
+        config.legacyFolder?.let { LocalMediaPrefs.legacyFolder = it }
+        config.legacySearchSubfolders?.let { LocalMediaPrefs.legacySearchSubfolders = it }
+    }
+
+    private fun applyApple(config: AppleConfig?) {
         if (config == null) return
         AppleVideoPrefs.enabled = config.enabled
         config.quality?.let { value ->
             enumOrNull<VideoQuality>(value)?.let { AppleVideoPrefs.quality = it }
         }
-        // timeOfDay/scene are read-only string-set prefs exposed through ProviderPreferences, so
-        // they are written straight to the shared preferences file Kotpref uses, like the media
-        // selections below. Values are the enum names the provider filter compares against.
-        config.timeOfDay?.let { writeStringSet(context, APPLE_TIME_OF_DAY_KEY, it) }
-        config.scene?.let { writeStringSet(context, APPLE_SCENE_KEY, it) }
+        // Values are the enum names the provider filter compares against.
+        config.timeOfDay?.let { replaceStringSet(AppleVideoPrefs.timeOfDay, it) }
+        config.scene?.let { replaceStringSet(AppleVideoPrefs.scene, it) }
     }
 
     private suspend fun applyCustomFeed(
@@ -280,10 +302,7 @@ object TestConfigApplier {
         }
     }
 
-    private fun applyImmich(
-        context: Context,
-        config: ImmichConfig?,
-    ) {
+    private fun applyImmich(config: ImmichConfig?) {
         if (config == null) return
         ImmichMediaPrefs.enabled = config.enabled
         config.url?.let { ImmichMediaPrefs.url = it }
@@ -298,10 +317,10 @@ object TestConfigApplier {
         config.includeFavorites?.let { ImmichMediaPrefs.includeFavorites = it }
         config.includeRandom?.let { ImmichMediaPrefs.includeRandom = it }
         config.includeRecent?.let { ImmichMediaPrefs.includeRecent = it }
-        config.includeRatings?.let { writeStringSet(context, IMMICH_INCLUDE_RATINGS_KEY, it) }
+        config.includeRatings?.let { replaceStringSet(ImmichMediaPrefs.includeRatings, it) }
         // Albums are normally picked in the settings UI; naming them here keeps a run reproducible
         // without touching the device, and an empty list clears any previous selection.
-        config.albumIds?.let { writeStringSet(context, IMMICH_SELECTED_ALBUM_IDS_KEY, it) }
+        config.albumIds?.let { replaceStringSet(ImmichMediaPrefs.selectedAlbumIds, it) }
     }
 
     private fun applyNCMemories(
@@ -320,42 +339,30 @@ object TestConfigApplier {
         config.includeRecent?.let { NCMemoriesMediaPrefs.includeRecent = it }
     }
 
-    private fun applyMediaSelections(
-        context: Context,
-        providers: ProviderConfigs,
-    ) {
-        val selections =
-            listOf(
-                SAMBA_MEDIA_SELECTION_KEY to (providers.samba?.mediaSelection ?: providers.samba2?.mediaSelection),
-                WEBDAV_MEDIA_SELECTION_KEY to (providers.webdav?.mediaSelection ?: providers.webdav2?.mediaSelection),
-                IMMICH_MEDIA_SELECTION_KEY to providers.immich?.mediaSelection,
-                NCMEMORIES_MEDIA_SELECTION_KEY to providers.ncMemories?.mediaSelection,
-            )
-        selections.forEach { (key, selection) ->
-            if (selection != null) writeMediaSelection(context, key, selection)
+    private fun applyMediaSelections(providers: ProviderConfigs) {
+        (providers.samba?.mediaSelection ?: providers.samba2?.mediaSelection)?.let {
+            replaceStringSet(SambaMediaPrefs.mediaSelection, it)
         }
+        (providers.webdav?.mediaSelection ?: providers.webdav2?.mediaSelection)?.let {
+            replaceStringSet(WebDavMediaPrefs.mediaSelection, it)
+        }
+        providers.immich?.mediaSelection?.let { replaceStringSet(ImmichMediaPrefs.mediaSelection, it) }
+        providers.ncMemories?.mediaSelection?.let { replaceStringSet(NCMemoriesMediaPrefs.mediaSelection, it) }
     }
 
     /**
-     * The media selection is a string set preference that is exposed as a read only property,
-     * so it is written straight to the shared preferences file that Kotpref uses.
+     * Read-only string-set prefs still return Kotpref's mutable set. Mutating it updates both the
+     * preference and the delegate's cached value; writing the SharedPreferences file directly
+     * leaves the delegate serving a stale set until the next Kotpref write.
      */
-    private fun writeMediaSelection(
-        context: Context,
-        key: String,
-        selection: List<String>,
-    ) {
-        writeStringSet(context, key, selection)
-    }
-
-    /** Writes a string set preference that is exposed as a read only property. */
-    private fun writeStringSet(
-        context: Context,
-        key: String,
+    @Suppress("UNCHECKED_CAST")
+    private fun replaceStringSet(
+        current: Set<String>,
         values: Collection<String>,
     ) {
-        val prefs = context.getSharedPreferences("${context.packageName}_preferences", Context.MODE_PRIVATE)
-        prefs.edit().putStringSet(key, values.toSet()).apply()
+        val mutable = current as? MutableSet<String> ?: return
+        mutable.clear()
+        mutable.addAll(values)
     }
 
     /** Writes a preference that is exposed as a read only property. */

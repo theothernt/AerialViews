@@ -155,6 +155,10 @@ object GeneralPrefs : KotprefModel() {
     // Screensaver UI engine
     var useComposeScreensaver by booleanPref(false, "use_compose_screensaver")
 
+    // Test harness override for the overlay engine: "COMPOSE", "LEGACY" or empty for normal
+    // selection (the opt-in setting plus the 10% Compose roll-out).
+    var screensaverEngineOverride by stringPref("", "screensaver_engine_override")
+
     // Startup + Shutdown
     var showLoadingText by booleanPref(true, "startup_show_loading")
     var startScreensaverOnLaunch by booleanPref(false, "startup_screensaver_on_launch")

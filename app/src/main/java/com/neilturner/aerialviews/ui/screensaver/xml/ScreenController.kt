@@ -151,7 +151,11 @@ class ScreenController(
     // engine also runs in ~10% of sessions where the setting is off, so it gets real-world
     // coverage (and the analytics tags below attribute crashes to the engine that actually ran).
     private val useComposeOverlays =
-        GeneralPrefs.useComposeScreensaver || random.nextFloat() < 0.10f
+        when (GeneralPrefs.screensaverEngineOverride) {
+            "COMPOSE" -> true
+            "LEGACY" -> false
+            else -> GeneralPrefs.useComposeScreensaver || random.nextFloat() < 0.10f
+        }
     private val enabledOverlays = EnabledOverlays.types(context)
     private val slotPrefs = SlotHelper.slotPrefs(context)
     private val fadeCorners = GeneralPrefs.overlayFadeCornersSelection
@@ -163,6 +167,7 @@ class ScreenController(
     private val backgroundVideosColour = ColourHelper.colourFromString(GeneralPrefs.backgroundVideos)
 
     private var canShowOverlays = false
+    private var firstMediaVisible = false
     private var alternate = false
     private var previousItem = false
     private var explicitSkip = false
@@ -208,6 +213,7 @@ class ScreenController(
     private var wasInScheduledBlackoutWindow: Boolean? = null
 
     init {
+        DreamTiming.start("screen_build")
         // Which engine this session built. Without it a beta crash report or a "the clock looks
         // wrong" report cannot be attributed to the Compose path, which is the point of shipping
         // the toggle to beta at all. Logged unconditionally: the logging window in FirebaseHelper
@@ -341,7 +347,9 @@ class ScreenController(
             gradientBottomView.visibility = View.VISIBLE
         }
 
+        DreamTiming.stop("screen_build")
         DreamTiming.mark("screen.built")
+        DreamTiming.start("playlist_resolve")
 
         // Silent check only: a dream has nowhere sensible to show a dialog, so anything found here
         // is recorded in preferences and offered the next time the settings UI is opened.
@@ -382,6 +390,7 @@ class ScreenController(
                     }
                 }
             playlist = mediaResult.mediaPlaylist
+            DreamTiming.stop("playlist_resolve")
             DreamTiming.mark("playlist.resolved", "size=${playlist.size};cached=${mediaResult.isFromCache}")
             if (playlist.size > 0) {
                 Timber.i("Playlist size: ${playlist.size}")
@@ -399,6 +408,7 @@ class ScreenController(
                 }
                 if (startPlayback) {
                     DreamTiming.mark("playback.start", "cached=${mediaResult.isFromCache}")
+                    DreamTiming.start("first_media")
                     loadNextItem()
                     scheduleSleepTimer()
                 }
@@ -639,6 +649,13 @@ class ScreenController(
     private fun fadeInNextItem() {
         if (blackOutMode) return
 
+        if (!firstMediaVisible) {
+            firstMediaVisible = true
+            DreamTiming.stop("first_media")
+            DreamTiming.stop("launch")
+            DreamTiming.mark("media.visible")
+        }
+
         savePlaybackPosition()
 
         canShowOverlays = false
@@ -766,6 +783,10 @@ class ScreenController(
     }
 
     private fun showLoadingError() {
+        DreamTiming.stop("screen_build")
+        DreamTiming.stop("playlist_resolve")
+        DreamTiming.stop("first_media")
+        DreamTiming.stop("launch")
         setLoadingText(resources.getString(R.string.loading_error))
         setLoadingSpinnerVisible(false)
     }
@@ -868,6 +889,11 @@ class ScreenController(
     fun stop() {
         if (isStopped) return
         isStopped = true
+
+        DreamTiming.stop("screen_build")
+        DreamTiming.stop("playlist_resolve")
+        DreamTiming.stop("first_media")
+        DreamTiming.stop("launch")
 
         if (GeneralPrefs.playlistCache) {
             // ExoPlayer must be accessed on the main thread
@@ -1330,6 +1356,7 @@ class ScreenController(
     override fun onImagePrepared() {
         Timber.d("onImagePrepared")
         if (blackOutMode) return
+        DreamTiming.mark("image.prepared")
         currentMedia
             ?.takeIf { it.type == AerialMediaType.IMAGE }
             ?.let { updateMetadataOverlayData(it) }

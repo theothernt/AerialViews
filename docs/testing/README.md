@@ -64,6 +64,11 @@ Top level keys:
 | `slideshowSpeed` | `GeneralPrefs.slideshowSpeed` | Seconds each photo is shown, as the string value from the settings list (e.g. `"3"`, `"30"`) |
 | `messageApiEnabled` | `GeneralPrefs.messageApiEnabled` | Optional, exposes the Ktor message API on port 8081 |
 | `messageApiPort` | `GeneralPrefs.messageApiPort` | Optional, defaults to `8081` |
+| `useComposeScreensaver` | `GeneralPrefs.useComposeScreensaver` | Optional opt-in setting for the Compose overlays |
+| `screensaverEngine` | `GeneralPrefs.screensaverEngineOverride` | `AUTO`, `COMPOSE` or `LEGACY`. Pins the overlay engine; `LEGACY` bypasses the 10% Compose roll-out so a benchmark is deterministic |
+| `removeDuplicates` | `GeneralPrefs.removeDuplicates` | Optional duplicate-by-filename filter toggle |
+| `clearPlaylistCache` | clears the Room playlist cache | Optional, applied before the rest of the config |
+| `buttonRightPress` | `GeneralPrefs.buttonRightPress` | Optional D-pad right mapping, for example `SKIP_NEXT` |
 | `slideshowSpeed` | `GeneralPrefs.slideshowSpeed` | Seconds per item, so a run does not wait the default 30s between photos |
 | `photoScalePortrait` | `GeneralPrefs.photoScalePortrait` | `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings |
 | `photoScaleLandscape` | `GeneralPrefs.photoScaleLandscape` | `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings |
@@ -101,6 +106,23 @@ file is applied.
 
 The `samba2` and `webdav2` blocks are the second account slots and take the same fields as
 `samba` and `webdav`. Blank fields fall back to the first slot.
+
+#### `local`
+
+Local MediaStore or folder-access media. Used by the baseline profile generator and startup
+benchmarks with fixture files seeded on the device.
+
+| Key | Pref |
+|---|---|
+| `enabled` | `LocalMediaPrefs.enabled` |
+| `searchType` | `LocalMediaPrefs.searchType` (`MEDIA_STORE`, `FOLDER_ACCESS`) |
+| `mediaSelection` | `LocalMediaPrefs.mediaSelection` (`VIDEOS`, `PHOTOS`, `MUSIC`) |
+| `filterEnabled` | `LocalMediaPrefs.filterEnabled` |
+| `filterFolder` | `LocalMediaPrefs.filterFolder`, for example `/Movies/AerialViewsBench` |
+| `excludeFilenameTerms` | `LocalMediaPrefs.excludeFilenameTerms` |
+| `legacyVolume` | `LocalMediaPrefs.legacyVolume`, for `FOLDER_ACCESS` |
+| `legacyFolder` | `LocalMediaPrefs.legacyFolder`, for `FOLDER_ACCESS` |
+| `legacySearchSubfolders` | `LocalMediaPrefs.legacySearchSubfolders` |
 
 #### `customFeed`
 
@@ -215,7 +237,8 @@ seconds (or poll the log for `TestConfigApplier: applied config`) before force-s
 The applier lives in `app/src/main/java/com/neilturner/aerialviews/testconfig/` and is registered
 in the manifest as a receiver. It is **disabled unless the build opts in** with
 `-PtestConfig=true`, so it is absent from distributed builds. The receiver also only accepts
-requests from the shell.
+requests from the shell. On a successful apply it logs `AerialTestConfig: applied <name>`, which
+lets instrumentation harnesses wait for the asynchronous write to finish.
 
 Before applying a config the applier disables **every** provider, including the built in
 community feeds (Comm1, Comm2, Amazon, Apple). Those are enabled by default and would otherwise
@@ -295,3 +318,51 @@ menu entirely for a one-off launch, start the screensaver directly:
 ```sh
 adb shell am start -n com.neilturner.aerialviews/com.neilturner.aerialviews.ui.screensaver.TestActivity
 ```
+
+## Baseline profiles and startup benchmarks
+
+The `:baselineprofile` module drives these flows through `DreamBenchmarkFixture`:
+
+- seeds deterministic local media from `baselineprofile/src/main/assets/bench` into
+  `/sdcard/Movies/AerialViewsBench` (photos plus one video) and
+  `/sdcard/Movies/AerialViewsBenchVideo` (videos only for the video benchmark)
+- grants the app's runtime media permissions and applies a `TestConfig` with the local provider
+  enabled, remote providers disabled and `screensaverEngine` pinned to `LEGACY` or `COMPOSE`
+- waits on `DreamTiming` marks (`video.firstFrame`, `image.prepared`, `media.visible`) rather than
+  fixed sleeps
+
+The generator has three startup flows (legacy and Compose overlays through the first video frame,
+plus a cache-hit photo flow) and two playback-only flows (legacy and Compose overlays: first
+video frame, skip, then photo) so the startup profile stays limited to launch. The startup benchmarks
+compare cold/warm, cache-hit/cache-miss, photo/video and legacy/Compose overlay scenarios. They
+report `StartupTimingMetric` plus a custom trace metric over `DreamTiming`'s `AV:*` trace sections
+(`launchToMediaSumMs`, `screenBuildSumMs`, `playlistResolveSumMs`, `firstMediaSumMs`, plus a
+`*Count` per section that should be 1 every iteration). Missing sections report zero instead of
+dropping the iteration.
+
+Run generation on a connected device (the project also defines a managed TV emulator, hence
+`forceonlyconnecteddevices`):
+
+```sh
+./gradlew :app:generateBetaReleaseBaselineProfile \
+  -PtestConfig=true \
+  -Pandroidx.baselineprofile.forceonlyconnecteddevices=true
+```
+
+This writes `app/src/betaRelease/generated/baselineProfiles/baseline-prof.txt` and
+`startup-prof.txt`. If a differently signed build of the app is already installed, uninstall it
+first; the test runner cannot replace a package with a different signature.
+
+Run one benchmark, for example the cold cache-hit legacy-overlay case, against a connected device
+(the benchmark variant needs a profile in the APK, so generate one first):
+
+```sh
+./gradlew :baselineprofile:connectedBetaBenchmarkReleaseAndroidTest \
+  -PtestConfig=true \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.neilturner.aerialviews.baselineprofile.StartupBenchmarks#coldStartupCacheHitPhotoLegacyWithProfile
+```
+
+The fixture files stay on the device between runs (a `.seeded-v2` marker skips reseeding); delete
+`/sdcard/Movies/AerialViewsBench*` and rescan MediaStore to reset them. `DreamTiming` marks are
+also logged to logcat as `AerialDreamTiming: event;elapsedRealtimeMs` and remain compatible with
+`scripts/dream_start_bench.py`.

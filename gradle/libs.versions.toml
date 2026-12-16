@@ -57,6 +57,7 @@ uiautomator = "2.4.1"
 benchmark-macro-junit4 = "1.5.0"
 baselineprofile = "1.5.0"
 profileinstaller = "1.4.1"
+tracing = "1.2.0"
 benchmark = "1.5.0"
 runner = "1.7.0"
 junit-version = "4.13.2"
@@ -147,6 +148,7 @@ espresso-core = { group = "androidx.test.espresso", name = "espresso-core", vers
 uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
 benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark-macro-junit4" }
 profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
+tracing = { group = "androidx.tracing", name = "tracing", version.ref = "tracing" }
 runner = { group = "androidx.test", name = "runner", version.ref = "runner" }
 junit-junit = { group = "junit", name = "junit", version.ref = "junit-version" }
 junit-vintage-engine = { group = "org.junit.vintage", name = "junit-vintage-engine", version.ref = "junit-jupiter" }

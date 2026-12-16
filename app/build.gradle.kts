@@ -295,6 +295,7 @@ dependencies {
     debugImplementation(libs.compose.ui.test.manifest)
 
     implementation(libs.profileinstaller)
+    implementation(libs.tracing)
     "baselineProfile"(project(":baselineprofile"))
     implementation(project(":projectivyapi"))
 

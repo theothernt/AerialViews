@@ -17,6 +17,7 @@ import com.neilturner.aerialviews.ui.helpers.PreferenceHelper
 import com.neilturner.aerialviews.ui.helpers.SavedStateHelper
 import com.neilturner.aerialviews.ui.helpers.WindowHelper.hideSystemUI
 import com.neilturner.aerialviews.ui.screensaver.xml.ScreenController
+import com.neilturner.aerialviews.utils.DreamTiming
 import com.neilturner.aerialviews.utils.FirebaseHelper
 import timber.log.Timber
 
@@ -112,6 +113,7 @@ class TestActivity : AppCompatActivity() {
         // Hide system UI on phones
         hideSystemUI(window)
 
+        DreamTiming.start("launch")
         // Start playback, etc
         screenController =
             if (GeneralPrefs.localeScreensaver.startsWith("default")) {

@@ -20,6 +20,7 @@ internal class TestConfigSampleTest {
 
             val enabled =
                 listOfNotNull(
+                    config.providers.local?.takeIf { it.enabled },
                     config.providers.customFeed?.takeIf { it.enabled },
                     config.providers.samba?.takeIf { it.enabled },
                     config.providers.samba2?.takeIf { it.enabled },

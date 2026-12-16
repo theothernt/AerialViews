@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Binder
 import android.os.Process
+import android.util.Log
 import com.neilturner.aerialviews.utils.PlatformCrashGuard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -65,8 +66,10 @@ class TestConfigReceiver : BroadcastReceiver() {
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    TestConfigApplier.apply(context, config, partial)
+                    val summary = TestConfigApplier.apply(context, config, partial)
+                    Log.i(APPLIED_LOG_TAG, "applied $summary")
                 } catch (ex: Exception) {
+                    Log.e(APPLIED_LOG_TAG, "failed ${config.name.ifBlank { "unnamed" }}", ex)
                     Timber.e(ex, "TestConfigReceiver: failed to apply config")
                 } finally {
                     pendingResult.finish()
@@ -148,6 +151,8 @@ class TestConfigReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        /** Unconditional log marker so an instrumentation harness can wait for an apply to finish. */
+        const val APPLIED_LOG_TAG = "AerialTestConfig"
         const val ACTION = "com.neilturner.aerialviews.testconfig.APPLY"
         const val EXTRA_JSON = "json"
         const val EXTRA_PATH = "path"

@@ -34,6 +34,14 @@ data class GeneralConfig(
     val slideshowSpeed: String? = null,
     val messageApiEnabled: Boolean? = null,
     val messageApiPort: String? = null,
+    val useComposeScreensaver: Boolean? = null,
+    /** `AUTO`, `COMPOSE` or `LEGACY`. Pins the overlay engine, including bypassing the rollout roll. */
+    val screensaverEngine: String? = null,
+    val removeDuplicates: Boolean? = null,
+    /** Clears the playlist cache before the rest of the config is applied. */
+    val clearPlaylistCache: Boolean? = null,
+    /** Optional D-pad right mapping, for example `SKIP_NEXT`. */
+    val buttonRightPress: String? = null,
     /** `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings. */
     val photoScalePortrait: String? = null,
     /** `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings. */
@@ -60,6 +68,7 @@ data class OverlayConfig(
 /** Provider blocks. Any provider that is missing is disabled before the config is applied. */
 @Serializable
 data class ProviderConfigs(
+    val local: LocalConfig? = null,
     val apple: AppleConfig? = null,
     val customFeed: CustomFeedConfig? = null,
     val samba: SambaConfig? = null,
@@ -68,6 +77,22 @@ data class ProviderConfigs(
     val webdav2: WebDavConfig? = null,
     val immich: ImmichConfig? = null,
     val ncMemories: NcMemoriesConfig? = null,
+)
+
+@Serializable
+data class LocalConfig(
+    val enabled: Boolean = false,
+    /** `MEDIA_STORE` or `FOLDER_ACCESS`. */
+    val searchType: String? = null,
+    /** `VIDEOS`, `PHOTOS` and optionally `MUSIC`. */
+    val mediaSelection: List<String>? = null,
+    val filterEnabled: Boolean? = null,
+    /** Only media whose path contains this folder is included, for example `/Movies/AerialViewsBench`. */
+    val filterFolder: String? = null,
+    val excludeFilenameTerms: String? = null,
+    val legacyVolume: String? = null,
+    val legacyFolder: String? = null,
+    val legacySearchSubfolders: Boolean? = null,
 )
 
 @Serializable
