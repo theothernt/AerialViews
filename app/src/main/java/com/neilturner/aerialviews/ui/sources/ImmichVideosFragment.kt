@@ -231,68 +231,81 @@ class ImmichVideosFragment :
     }
 
     private suspend fun testImmichConnection() {
-        val loadingMessage = getString(R.string.message_media_searching)
+        val context = context ?: return
         val progressDialog =
             DialogHelper.progressDialog(
-                requireContext(),
-                loadingMessage,
+                context,
+                context.getString(R.string.message_media_searching),
             )
         progressDialog.show()
 
-        val provider = ImmichMediaProvider(requireContext(), ImmichMediaPrefs)
+        val provider = ImmichMediaProvider(context, ImmichMediaPrefs)
         val message =
-            when (val result = provider.fetch()) {
-                is ProviderFetchResult.Success -> result.summary
-                is ProviderFetchResult.Error -> result.message
+            try {
+                when (val result = provider.fetch()) {
+                    is ProviderFetchResult.Success -> result.summary
+                    is ProviderFetchResult.Error -> result.message
+                }
+            } finally {
+                progressDialog.dismiss()
             }
 
-        progressDialog.dismiss()
-        DialogHelper.showOnMain(requireContext(), getString(R.string.immich_media_test_results), message)
+        if (!isAdded) return
+
+        DialogHelper.showOnMain(context, context.getString(R.string.immich_media_test_results), message)
     }
 
     private suspend fun pickAlbums() {
-        val loadingMessage = getString(R.string.message_media_searching)
+        val context = context ?: return
         val progressDialog =
             DialogHelper.progressDialog(
-                requireContext(),
-                loadingMessage,
+                context,
+                context.getString(R.string.message_media_searching),
             )
         progressDialog.show()
 
         if (ImmichMediaPrefs.url.isNotEmpty() && ImmichMediaPrefs.apiKey.isNotEmpty()) {
-            val provider = ImmichMediaProvider(requireContext(), ImmichMediaPrefs)
+            val provider = ImmichMediaProvider(context, ImmichMediaPrefs)
             try {
                 provider.fetchAlbums().fold(
                     onSuccess = { albums ->
                         progressDialog.dismiss()
-                        showAlbumMultiSelectDialog(albums)
+                        if (isAdded) {
+                            showAlbumMultiSelectDialog(albums)
+                        }
                     },
                     onFailure = { exception ->
                         Timber.e(exception, "Failed to load albums for selection")
                         progressDialog.dismiss()
-                        DialogHelper.show(
-                            requireContext(),
-                            "Error",
-                            "Failed to load albums: ${exception.message}",
-                        )
+                        if (isAdded) {
+                            DialogHelper.show(
+                                context,
+                                "Error",
+                                "Failed to load albums: ${exception.message}",
+                            )
+                        }
                     },
                 )
             } catch (e: Exception) {
                 Timber.e(e, "Exception while fetching albums")
                 progressDialog.dismiss()
-                DialogHelper.show(
-                    requireContext(),
-                    "Error",
-                    "Failed to load albums: ${e.message}",
-                )
+                if (isAdded) {
+                    DialogHelper.show(
+                        context,
+                        "Error",
+                        "Failed to load albums: ${e.message}",
+                    )
+                }
             }
         } else {
             progressDialog.dismiss()
-            DialogHelper.show(
-                requireContext(),
-                "Configuration Required",
-                "Please configure server URL and API key first.",
-            )
+            if (isAdded) {
+                DialogHelper.show(
+                    context,
+                    "Configuration Required",
+                    "Please configure server URL and API key first.",
+                )
+            }
         }
     }
 
