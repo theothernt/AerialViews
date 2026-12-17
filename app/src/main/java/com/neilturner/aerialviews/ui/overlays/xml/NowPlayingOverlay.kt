@@ -14,6 +14,8 @@ import android.widget.LinearLayout
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isGone
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.TextViewCompat
 import com.neilturner.aerialviews.R
 import com.neilturner.aerialviews.models.enums.NowPlayingFormat
@@ -58,11 +60,11 @@ class NowPlayingOverlay
         init {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            visibility = GONE
+            isGone = true
 
             albumArtView =
                 ImageView(context).apply {
-                    visibility = GONE
+                    isGone = true
                     scaleType = ImageView.ScaleType.CENTER_CROP
                 }
 
@@ -84,7 +86,7 @@ class NowPlayingOverlay
             textView.typeface = FontHelper.getTypeface(context, font, weight)
             textView.includeFontPadding = false
             val offset = FontHelper.getFontVerticalOffset(context, font, textView.textSize)
-            textView.setPadding(0, offset, 0, -offset)
+            textView.updatePadding(0, offset, 0, -offset)
             val marginPx = context.resources.getDimensionPixelSize(R.dimen.screen_border_padding)
             val screenWidth = context.resources.displayMetrics.widthPixels
             textView.maxWidth = screenWidth - marginPx * 2
@@ -162,10 +164,10 @@ class NowPlayingOverlay
 
             if (!isGone && textView.text.isNullOrBlank()) {
                 Timber.i("$type: Transition... GONE")
-                visibility = GONE
+                isGone = true
             } else if (isGone && !textView.text.isNullOrBlank()) {
                 Timber.i("$type: Transition... VISIBLE")
-                visibility = VISIBLE
+                isVisible = true
             }
         }
 
@@ -207,7 +209,7 @@ class NowPlayingOverlay
 
         private fun updateAlbumArt(albumArt: Bitmap?) {
             if (albumArt == null) {
-                albumArtView.visibility = GONE
+                albumArtView.isGone = true
                 albumArtView.setImageDrawable(null)
                 textView.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
                 return
@@ -217,7 +219,7 @@ class NowPlayingOverlay
             val artSize = (textView.lineHeight * 2.5f).toInt()
             albumArtView.layoutParams = LayoutParams(artSize, artSize)
             albumArtView.setImageBitmap(albumArt)
-            albumArtView.visibility = VISIBLE
+            albumArtView.isVisible = true
 
             textView.layoutParams =
                 LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {

@@ -5,10 +5,10 @@ import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.os.Build
-import android.view.View.GONE
-import android.view.View.VISIBLE
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import com.neilturner.aerialviews.models.prefs.GeneralPrefs
 import com.neilturner.aerialviews.ui.helpers.FastBlurCompat
 import kotlinx.coroutines.CoroutineScope
@@ -52,7 +52,7 @@ class BackgroundBlurHelper(
         backgroundJobToken++
         backgroundImageView.setImageBitmap(null)
         clearRenderEffect()
-        backgroundImageView.visibility = GONE
+        backgroundImageView.isGone = true
     }
 
     /** Updates the background with a blurred copy of [drawable], or hides it if blur is disabled. */
@@ -65,8 +65,8 @@ class BackgroundBlurHelper(
                 backgroundImageView.setImageDrawable(backgroundDrawable)
                 applyBackgroundBlur()
                 backgroundImageView.alpha = resolveBackgroundBlurAlpha()
-                if (backgroundImageView.visibility != VISIBLE) {
-                    backgroundImageView.visibility = VISIBLE
+                if (!backgroundImageView.isVisible) {
+                    backgroundImageView.isVisible = true
                 }
                 onReady(token)
             } else {
@@ -75,7 +75,7 @@ class BackgroundBlurHelper(
         } else {
             backgroundImageView.setImageDrawable(null)
             clearRenderEffect()
-            backgroundImageView.visibility = GONE
+            backgroundImageView.isGone = true
             onReady(token)
         }
     }
@@ -127,8 +127,8 @@ class BackgroundBlurHelper(
                 }
                 backgroundImageView.setImageBitmap(mutable)
                 backgroundImageView.alpha = resolveBackgroundBlurAlpha()
-                if (backgroundImageView.visibility != VISIBLE) {
-                    backgroundImageView.visibility = VISIBLE
+                if (!backgroundImageView.isVisible) {
+                    backgroundImageView.isVisible = true
                 }
                 onReady(token)
             }

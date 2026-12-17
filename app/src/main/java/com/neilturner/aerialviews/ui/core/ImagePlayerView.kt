@@ -9,6 +9,7 @@ import android.util.AttributeSet
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.appcompat.widget.AppCompatImageView
+import androidx.core.view.isGone
 import coil3.ImageLoader
 import coil3.asDrawable
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
@@ -89,7 +90,7 @@ class ImagePlayerView : FrameLayout {
         AppCompatImageView(context).apply {
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
             scaleType = ImageView.ScaleType.CENTER_CROP
-            visibility = GONE
+            isGone = true
         }
     private val progressBar =
         GeneralPrefs.progressBarLocation != ProgressBarLocation.DISABLED &&

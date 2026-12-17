@@ -16,6 +16,9 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
@@ -121,9 +124,9 @@ class OverlaysNowPlayingFragment :
         val noDevicesText =
             TextView(ctx).apply {
                 text = getString(R.string.sonos_discover_no_devices)
-                visibility = View.GONE
+                isGone = true
                 val pad = 8.dp(ctx)
-                setPadding(0, pad, 0, pad)
+                updatePadding(0, pad, 0, pad)
             }
 
         // Root view
@@ -132,7 +135,7 @@ class OverlaysNowPlayingFragment :
                 orientation = LinearLayout.VERTICAL
                 val h = 24.dp(ctx)
                 val v = 8.dp(ctx)
-                setPadding(h, v, h, v)
+                updatePadding(h, v, h, v)
                 addView(spinnerRow)
                 addView(devicesLayout)
                 addView(noDevicesText)
@@ -162,8 +165,8 @@ class OverlaysNowPlayingFragment :
                     )
                 }
                 if (!isAdded) return@launch
-                spinnerRow.visibility = View.GONE
-                if (discoveredDevices.isEmpty()) noDevicesText.visibility = View.VISIBLE
+                spinnerRow.isGone = true
+                if (discoveredDevices.isEmpty()) noDevicesText.isVisible = true
             }
 
         dialog.setOnDismissListener { discoveryJob?.cancel() }
@@ -185,7 +188,7 @@ class OverlaysNowPlayingFragment :
             isFocusable = true
             isClickable = true
             if (selBg != 0) setBackgroundResource(selBg)
-            setPadding(8.dp(ctx), 12.dp(ctx), 8.dp(ctx), 12.dp(ctx))
+            updatePadding(8.dp(ctx), 12.dp(ctx), 8.dp(ctx), 12.dp(ctx))
             setOnClickListener { onClick() }
             addView(TextView(ctx).apply { text = "${device.name} (${device.model})" })
             addView(

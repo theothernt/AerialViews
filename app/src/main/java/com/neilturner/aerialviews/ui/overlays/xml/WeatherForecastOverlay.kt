@@ -9,6 +9,7 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.updatePadding
 import androidx.core.widget.TextViewCompat
 import com.neilturner.aerialviews.R
 import com.neilturner.aerialviews.models.enums.OverlayType
@@ -180,7 +181,7 @@ class WeatherForecastOverlay
             dayLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, size * dayLabelSizeRatio)
             dayLabel.typeface = FontHelper.getTypeface(context, GeneralPrefs.fontTypeface, weight)
             val dayLabelOffset = FontHelper.getFontVerticalOffset(context, GeneralPrefs.fontTypeface, dayLabel.textSize)
-            dayLabel.setPadding(0, dayLabelOffset + superscriptExtraPx, 0, -(dayLabelOffset + superscriptExtraPx))
+            dayLabel.updatePadding(0, dayLabelOffset + superscriptExtraPx, 0, -(dayLabelOffset + superscriptExtraPx))
             dayLabel.setTextColor(withAlpha(colour, dayLabelAlpha))
             val labelParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
             labelParams.bottomMargin = elementMargin
@@ -218,7 +219,7 @@ class WeatherForecastOverlay
             highTemp.setTextSize(TypedValue.COMPLEX_UNIT_SP, size * tempSizeRatio)
             highTemp.typeface = FontHelper.getTypeface(context, GeneralPrefs.fontTypeface, weight)
             val highTempOffset = FontHelper.getFontVerticalOffset(context, GeneralPrefs.fontTypeface, highTemp.textSize)
-            highTemp.setPadding(0, highTempOffset + superscriptExtraPx, 0, -(highTempOffset + superscriptExtraPx))
+            highTemp.updatePadding(0, highTempOffset + superscriptExtraPx, 0, -(highTempOffset + superscriptExtraPx))
             highTemp.setTextColor(withAlpha(colour, highTempAlpha))
             tempContainer.addView(highTemp)
 
@@ -242,7 +243,7 @@ class WeatherForecastOverlay
             // The right padding widens the box without moving the text, leaving the degree symbol
             // room to spill inside the view instead of being clipped by the column edge
             val trailingGlyphExtraPx = (trailingGlyphExtraPaddingDp * density).toInt()
-            lowTemp.setPadding(
+            lowTemp.updatePadding(
                 0,
                 lowTempOffset + superscriptExtraPx,
                 trailingGlyphExtraPx,

@@ -10,6 +10,7 @@ import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.graphics.withTranslation
+import androidx.core.view.updatePadding
 
 class SvgImageView
     @JvmOverloads
@@ -39,7 +40,7 @@ class SvgImageView
             shadowPaint.color = shadowColor
             shadowPaint.maskFilter = BlurMaskFilter(shadowRadius, Blur.NORMAL)
 
-            setPadding(2, 0, 0, 0)
+            updatePadding(2, 0, 0, 0)
         }
 
         fun setSvgResource(resId: Int) {

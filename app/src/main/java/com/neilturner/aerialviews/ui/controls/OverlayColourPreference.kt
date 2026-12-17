@@ -6,10 +6,11 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import androidx.preference.Preference
 import com.neilturner.aerialviews.R
 import com.neilturner.aerialviews.ui.helpers.ColourHelper
@@ -102,9 +103,9 @@ class OverlayColourPreference
                         val parsed = ColourHelper.parseOpaqueColour(s?.toString())
                         if (parsed != null) {
                             previewText.setTextColor(parsed)
-                            error.visibility = View.GONE
+                            error.isGone = true
                         } else {
-                            error.visibility = View.VISIBLE
+                            error.isVisible = true
                         }
                     }
                 },
@@ -118,7 +119,7 @@ class OverlayColourPreference
             colourDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val parsed = ColourHelper.parseOpaqueColour(hexInput.text.toString())
                 if (parsed == null) {
-                    error.visibility = View.VISIBLE
+                    error.isVisible = true
                 } else {
                     applyColour(parsed)
                     colourDialog.dismiss()

@@ -7,6 +7,7 @@ import android.content.res.TypedArray
 import android.util.AttributeSet
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.updatePadding
 import androidx.preference.DialogPreference
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -71,7 +72,7 @@ class SortableItemPreference
             val dialogView =
                 RecyclerView(context).apply {
                     layoutManager = LinearLayoutManager(context)
-                    setPadding(0, 16, 0, 16)
+                    updatePadding(0, 16, 0, 16)
                 }
 
             lateinit var adapter: ItemSelectionAdapter
@@ -102,7 +103,7 @@ class SortableItemPreference
                         val messageView =
                             TextView(context).apply {
                                 text = message
-                                setPadding(48, 32, 48, 16)
+                                updatePadding(48, 32, 48, 16)
                             }
                         addView(messageView)
                     }

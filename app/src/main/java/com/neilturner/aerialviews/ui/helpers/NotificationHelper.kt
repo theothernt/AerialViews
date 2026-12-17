@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.core.view.updatePadding
 import com.neilturner.aerialviews.R
 import com.neilturner.aerialviews.models.prefs.GeneralPrefs
 
@@ -36,7 +37,7 @@ object NotificationHelper {
                 typeface = FontHelper.getTypeface(context, GeneralPrefs.fontTypeface, 400)
                 includeFontPadding = false
                 val offset = FontHelper.getFontVerticalOffset(context, GeneralPrefs.fontTypeface, textSize)
-                setPadding(0, offset, 0, -offset)
+                updatePadding(0, offset, 0, -offset)
                 setBackgroundResource(R.drawable.bg_notification)
                 gravity = Gravity.CENTER
             }

@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.constraintlayout.helper.widget.Flow
+import androidx.core.view.updatePadding
 import com.neilturner.aerialviews.R
 import com.neilturner.aerialviews.databinding.OverlayViewBinding
 import com.neilturner.aerialviews.models.OverlayIds
@@ -48,7 +49,7 @@ class OverlayHelper(
                 prefs.fontTypeface,
                 view.textSize,
             )
-        view.setPadding(0, offset, 0, -offset)
+        view.updatePadding(0, offset, 0, -offset)
     }
 
     // Get overlays by corner position

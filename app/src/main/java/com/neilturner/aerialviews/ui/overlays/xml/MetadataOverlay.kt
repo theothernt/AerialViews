@@ -3,6 +3,8 @@ package com.neilturner.aerialviews.ui.overlays.xml
 import android.content.Context
 import android.util.AttributeSet
 import androidx.appcompat.widget.AppCompatTextView
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -46,7 +48,7 @@ class MetadataOverlay : AppCompatTextView {
         player: VideoPlayerView,
     ) {
         isFadingOutMedia = false
-        this.visibility = VISIBLE
+        this.isVisible = true
 
         // If POI, set POI text, if empty use location, or else use location
         this.text =
@@ -58,7 +60,7 @@ class MetadataOverlay : AppCompatTextView {
 
         // Hide TextView if POI/location text is blank
         if (this.text.isBlank()) {
-            this.visibility = GONE
+            this.isGone = true
         }
 
         // If set to POI, set timer to update text when interval is reached

@@ -2,8 +2,8 @@ package com.neilturner.aerialviews.ui.settings
 
 import android.os.Bundle
 import android.text.InputType
-import android.view.View
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.EditTextPreference
 import androidx.preference.Preference
@@ -173,7 +173,7 @@ class DefaultScreensaverFragment : MenuStateFragment() {
 
         for (index in 0 until list.childCount) {
             val child = list.getChildAt(index)
-            if (child.isFocusable && child.visibility == View.VISIBLE) {
+            if (child.isFocusable && child.isVisible) {
                 child.requestFocus()
                 return
             }

@@ -4,11 +4,11 @@ package com.neilturner.aerialviews.ui.settings
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.os.getParcelableCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.Preference
 import androidx.preference.PreferenceManager
@@ -69,13 +69,7 @@ class ImportExportFragment :
         importSettings(entries)
     }
 
-    private fun dataUri(): Uri? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            arguments?.getParcelable("dataUri", Uri::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            arguments?.getParcelable("dataUri")
-        }
+    private fun dataUri(): Uri? = arguments?.getParcelableCompat<Uri>("dataUri")
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
         when {

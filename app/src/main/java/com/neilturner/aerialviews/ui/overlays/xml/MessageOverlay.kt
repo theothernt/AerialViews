@@ -10,6 +10,8 @@ import android.util.TypedValue
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isGone
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.core.widget.TextViewCompat
 import com.neilturner.aerialviews.R
 import com.neilturner.aerialviews.models.enums.OverlayType
@@ -67,7 +69,7 @@ class MessageOverlay : AppCompatTextView {
     fun message(message: String) {
         text = message
         alpha = visibleAlpha
-        visibility = if (message.isBlank()) GONE else VISIBLE
+        isVisible = message.isNotBlank()
     }
 
     fun render(state: MessageOverlayState) {
@@ -159,10 +161,10 @@ class MessageOverlay : AppCompatTextView {
 
         if (!isGone && text.isNullOrBlank()) {
             Timber.i("$type: Transition... GONE")
-            visibility = GONE
+            isGone = true
         } else if (isGone && !text.isNullOrBlank()) {
             Timber.i("$type: Transition... VISIBLE")
-            visibility = VISIBLE
+            isVisible = true
         }
     }
 
@@ -206,10 +208,10 @@ class MessageOverlay : AppCompatTextView {
     private fun applyVisibilityImmediate() {
         if (text.isNullOrBlank()) {
             alpha = 0f
-            visibility = GONE
+            isGone = true
         } else {
             alpha = visibleAlpha
-            visibility = VISIBLE
+            isVisible = true
         }
     }
 
@@ -221,6 +223,6 @@ class MessageOverlay : AppCompatTextView {
     private fun applyTextWeight(weightValue: Int) {
         typeface = FontHelper.getTypeface(context, prefs.fontTypeface, weightValue)
         val offset = FontHelper.getFontVerticalOffset(context, prefs.fontTypeface, textSize)
-        setPadding(0, offset, 0, -offset)
+        updatePadding(0, offset, 0, -offset)
     }
 }

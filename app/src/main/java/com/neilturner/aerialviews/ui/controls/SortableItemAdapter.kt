@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.TextView
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.neilturner.aerialviews.R
 
@@ -52,8 +53,8 @@ class ItemSelectionAdapter(
         holder.checkbox.isChecked = item.isSelected
 
         // Show buttons for all items
-        holder.moveUpButton.visibility = View.VISIBLE
-        holder.moveDownButton.visibility = View.VISIBLE
+        holder.moveUpButton.isVisible = true
+        holder.moveDownButton.isVisible = true
 
         // Enable/Disable based on list position
         holder.moveUpButton.isEnabled = position > 0

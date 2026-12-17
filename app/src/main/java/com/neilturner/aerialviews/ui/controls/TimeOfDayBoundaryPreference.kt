@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.util.AttributeSet
 import android.widget.LinearLayout
+import androidx.core.view.updatePadding
 import androidx.preference.DialogPreference
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -61,7 +62,7 @@ class TimeOfDayBoundaryPreference
                     layoutManager = LinearLayoutManager(context)
                     this.adapter = adapter
                     clipToPadding = false
-                    setPadding(12, 12, 0, 12)
+                    updatePadding(12, 12, 0, 12)
                 }
 
             val container =

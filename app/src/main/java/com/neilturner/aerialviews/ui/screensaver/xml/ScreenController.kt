@@ -18,7 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.isGone
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neilturner.aerialviews.R
 import com.neilturner.aerialviews.data.PlaylistCacheRepository
@@ -283,10 +286,10 @@ class ScreenController(
                 typeface = FontHelper.getTypeface(context, GeneralPrefs.fontTypeface, GeneralPrefs.loadingTextWeight)
                 includeFontPadding = false
                 val offset = FontHelper.getFontVerticalOffset(context, GeneralPrefs.fontTypeface, textSize)
-                setPadding(0, offset, 0, -offset)
+                updatePadding(0, offset, 0, -offset)
             }
         } else {
-            loadingContainer.visibility = View.INVISIBLE
+            loadingContainer.isInvisible = true
         }
 
         if (useComposeOverlays) {
@@ -312,7 +315,7 @@ class ScreenController(
         // Setup progress bar
         if (useComposeOverlays) {
             // The Compose layer draws the bar, so the View stays out of the way entirely.
-            progressBarView.visibility = View.GONE
+            progressBarView.isGone = true
         } else if (progressBarLocation != ProgressBarLocation.DISABLED) {
             val gravity = if (progressBarLocation == ProgressBarLocation.TOP) Gravity.TOP else Gravity.BOTTOM
             (progressBarView.layoutParams as FrameLayout.LayoutParams).gravity = gravity
@@ -320,7 +323,7 @@ class ScreenController(
             progressBarView.alpha = progressBarOpacity
             Timber.i("Progress bar: $progressBarOpacity, $progressBarLocation")
 
-            progressBarView.visibility = View.VISIBLE
+            progressBarView.isVisible = true
         }
 
         // Setup brightness/dimness
@@ -328,7 +331,7 @@ class ScreenController(
             val view = brightnessView
             view.setBackgroundColor(Color.BLACK)
             view.alpha = abs((GeneralPrefs.videoBrightness.toFloat() - 100) / 100)
-            view.visibility = View.VISIBLE
+            view.isVisible = true
         }
 
         // Reset animation speed if needed
@@ -339,12 +342,12 @@ class ScreenController(
         // Gradients - set up backgrounds but visibility will be managed with overlays
         if (GeneralPrefs.showTopGradient) {
             gradientTopView.background = GradientHelper.smoothBackgroundAlt(GradientDrawable.Orientation.TOP_BOTTOM)
-            gradientTopView.visibility = View.VISIBLE
+            gradientTopView.isVisible = true
         }
 
         if (GeneralPrefs.showBottomGradient) {
             gradientBottomView.background = GradientHelper.smoothBackgroundAlt(GradientDrawable.Orientation.BOTTOM_TOP)
-            gradientBottomView.visibility = View.VISIBLE
+            gradientBottomView.isVisible = true
         }
 
         DreamTiming.stop("screen_build")
@@ -609,8 +612,8 @@ class ScreenController(
         // Videos
         if (media.type == AerialMediaType.VIDEO) {
             videoPlayer.setVideo(media)
-            videoViewBinding.root.visibility = View.VISIBLE
-            imageViewBinding.root.visibility = View.INVISIBLE
+            videoViewBinding.root.isVisible = true
+            imageViewBinding.root.isInvisible = true
         }
 
         // Images
@@ -619,8 +622,8 @@ class ScreenController(
             // photo, and its finish callbacks would advance the photo before its timer elapses.
             videoPlayer.suspendPlayback()
             imagePlayer.setImage(media)
-            imageViewBinding.root.visibility = View.VISIBLE
-            videoViewBinding.root.visibility = View.INVISIBLE
+            imageViewBinding.root.isVisible = true
+            videoViewBinding.root.isInvisible = true
         }
 
         // Best to rest progress bar (if enabled) before media playback
@@ -642,7 +645,7 @@ class ScreenController(
             .alpha(0f)
             .setDuration(LOADING_FADE_OUT)
             .withEndAction {
-                loadingContainer.visibility = View.GONE
+                loadingContainer.isGone = true
             }.start()
     }
 
@@ -710,7 +713,7 @@ class ScreenController(
             .setDuration(mediaFadeIn)
             .withEndAction {
                 loadingView.alpha = 0f
-                loadingView.visibility = View.INVISIBLE
+                loadingView.isInvisible = true
                 canSkip = true
             }.start()
     }
@@ -739,17 +742,17 @@ class ScreenController(
             .alpha(1f)
             .setDuration(mediaFadeOut)
             .withStartAction {
-                loadingView.visibility = View.VISIBLE
+                loadingView.isVisible = true
                 loadingView.alpha = 0f
             }.withEndAction {
                 // Hide content views after faded out
-                videoViewBinding.root.visibility = View.INVISIBLE
+                videoViewBinding.root.isInvisible = true
                 // TCL sets need setVideo() to replace the source without a forced codec teardown.
                 if (!GeneralPrefs.tclDecoderRecovery) {
                     videoViewBinding.videoPlayer.stop()
                 }
 
-                imageViewBinding.root.visibility = View.INVISIBLE
+                imageViewBinding.root.isInvisible = true
                 imageViewBinding.imagePlayer.stop()
 
                 // Reset pause state when transitioning between items
@@ -962,20 +965,20 @@ class ScreenController(
 
         loadingView.animate().cancel()
         loadingView.setBackgroundColor(Color.BLACK)
-        loadingContainer.visibility = View.GONE
+        loadingContainer.isGone = true
         loadingView.alpha = 1f
-        loadingView.visibility = View.VISIBLE
+        loadingView.isVisible = true
 
-        videoViewBinding.root.visibility = View.INVISIBLE
+        videoViewBinding.root.isInvisible = true
         videoViewBinding.videoPlayer.stop()
-        imageViewBinding.root.visibility = View.INVISIBLE
+        imageViewBinding.root.isInvisible = true
         imageViewBinding.imagePlayer.stop()
 
         // The loading view sits below these layers, so hide them for a true blackout.
-        overlayView.visibility = View.INVISIBLE
-        progressBarView.visibility = View.INVISIBLE
-        brightnessView.visibility = View.INVISIBLE
-        notificationContainer.visibility = View.INVISIBLE
+        overlayView.isInvisible = true
+        progressBarView.isInvisible = true
+        brightnessView.isInvisible = true
+        notificationContainer.isInvisible = true
         musicPlayer?.pause()
     }
 
@@ -983,12 +986,10 @@ class ScreenController(
         blackOutMode = false
         blackOutSource = BlackOutSource.NONE
         loadingView.setBackgroundColor(ColourHelper.colourFromString(GeneralPrefs.backgroundLoading))
-        overlayView.visibility = View.VISIBLE
-        progressBarView.visibility =
-            if (useComposeOverlays || progressBarLocation == ProgressBarLocation.DISABLED) View.GONE else View.VISIBLE
-        brightnessView.visibility =
-            if (GeneralPrefs.videoBrightness == "100") View.GONE else View.VISIBLE
-        notificationContainer.visibility = View.VISIBLE
+        overlayView.isVisible = true
+        progressBarView.isVisible = !(useComposeOverlays || progressBarLocation == ProgressBarLocation.DISABLED)
+        brightnessView.isVisible = GeneralPrefs.videoBrightness != "100"
+        notificationContainer.isVisible = true
         loadNextItem()
         musicPlayer?.resume()
         scheduleSleepTimer()
@@ -1098,11 +1099,11 @@ class ScreenController(
         // Update view
         val view = brightnessView
         if (newBrightness == "100") {
-            view.visibility = View.GONE
+            view.isGone = true
         } else {
             view.setBackgroundColor(Color.BLACK)
             view.alpha = abs((newBrightness.toFloat() - 100) / 100)
-            view.visibility = View.VISIBLE
+            view.isVisible = true
         }
 
         // Show notification
@@ -1590,7 +1591,7 @@ class ScreenController(
         // installComposeLoading() hides the XML spinner and label, and the Compose indicator
         // replaces them. Re-showing the View here would draw a second spinner beside it.
         if (!useComposeOverlays) {
-            loadingSpinner.visibility = if (visible) View.VISIBLE else View.GONE
+            loadingSpinner.isVisible = visible
         }
         composeLoadingSpinner.value = visible
     }
@@ -1603,8 +1604,8 @@ class ScreenController(
      * with it.
      */
     private fun installComposeLoading() {
-        loadingSpinner.visibility = View.GONE
-        loadingText.visibility = View.GONE
+        loadingSpinner.isGone = true
+        loadingText.isGone = true
 
         val sizeSp = GeneralPrefs.loadingTextSize.toFloat()
         val weight = GeneralPrefs.loadingTextWeight
@@ -1704,10 +1705,10 @@ class ScreenController(
         // The Compose layer replaces the four XML corners. The gradients stay Views so their own
         // fade behaviour keeps working while the overlays move to Compose.
         with(overlayViewBinding) {
-            flowTopLeft.visibility = View.GONE
-            flowTopRight.visibility = View.GONE
-            flowBottomLeft.visibility = View.GONE
-            flowBottomRight.visibility = View.GONE
+            flowTopLeft.isGone = true
+            flowTopRight.isGone = true
+            flowBottomLeft.isGone = true
+            flowBottomRight.isGone = true
         }
     }
 

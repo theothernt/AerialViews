@@ -7,6 +7,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.isNotEmpty
+import androidx.core.view.updatePadding
 import androidx.core.widget.TextViewCompat
 import com.neilturner.aerialviews.R
 import com.neilturner.aerialviews.models.enums.OverlayType
@@ -205,7 +206,7 @@ class WeatherNowOverlay
                         textView.setTextColor(colour)
                         val textViewOffset = FontHelper.getFontVerticalOffset(context, GeneralPrefs.fontTypeface, textView.textSize)
                         val superscriptExtraPx = (superscriptExtraPaddingDp * resources.displayMetrics.density).toInt()
-                        textView.setPadding(0, textViewOffset + superscriptExtraPx, 0, -(textViewOffset + superscriptExtraPx))
+                        textView.updatePadding(0, textViewOffset + superscriptExtraPx, 0, -(textViewOffset + superscriptExtraPx))
                         textView.layoutParams = params
 
                         Timber.d("Adding text view with text: ${item.text}")
