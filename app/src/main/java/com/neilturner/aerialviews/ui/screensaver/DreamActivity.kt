@@ -5,6 +5,7 @@ import android.content.Intent
 import android.service.dreams.DreamService
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -45,6 +46,10 @@ class DreamActivity :
 
     private lateinit var screenController: ScreenController
 
+    // Set when the dream window turned out to be unusable on this device, so the screensaver is
+    // handed over to an activity instead of playing in the dream.
+    internal var handOverToActivity = false
+
     // Compose needs a LifecycleOwner and SavedStateRegistryOwner above the ComposeView, and a
     // DreamService provides neither. TestActivity gets both from AppCompatActivity.
     // Not a val: a registry that has reached DESTROYED can never move again, and a dream window can
@@ -83,8 +88,16 @@ class DreamActivity :
             return
         }
 
-        // Hide system UI on phones
-        hideSystemUI(window)
+        // Hide system UI on phones.
+        // The dream window is not available on every device: some builds (eg. the SWTV-20AE-PRO
+        // on Android 10) ship a DreamService without getWindow(), and the first call to it throws
+        // a NoSuchMethodError - a LinkageError, so a catch of Exception does not see it. The
+        // system UI is only hidden on phones, so a device without the window is not worth a crash.
+        try {
+            window?.let { hideSystemUI(it) }
+        } catch (t: Throwable) {
+            Timber.w(t, "Could not hide the system UI - this device has no dream window")
+        }
 
         if (this::screenController.isInitialized) {
             Timber.d("onAttachedToWindow called again with an active screenController - releasing it first")
@@ -100,18 +113,35 @@ class DreamActivity :
                 val altContext = LocaleHelper.alternateLocale(this, GeneralPrefs.localeScreensaver)
                 ScreenController(altContext)
             }
-        setContentView(screenController.view)
+
+        // The owners go on the content view, which is an ancestor of the Compose views: the decor
+        // view needs the dream window, and asking the dream for its window is what crashed the app
+        // on the devices that do not have one.
+        installViewTreeOwners(screenController.view)
+
+        try {
+            setContentView(screenController.view)
+        } catch (t: Throwable) {
+            // DreamService.setContentView() is built on getWindow(), so a device without it cannot
+            // show a dream at all. Hand over to the activity instead of taking the process down.
+            Timber.e(t, "The dream window is unusable, handing over to the activity instead")
+            handOverToActivity = true
+            screenController.stop()
+        }
         DreamTiming.mark("dream.contentView")
 
-        InputHelper.setupGestureListener(
-            context = this,
-            controller = screenController,
-            exit = ::altWakeUp,
-        )
+        if (!handOverToActivity) {
+            InputHelper.setupGestureListener(
+                context = this,
+                controller = screenController,
+                exit = ::altWakeUp,
+            )
+        }
     }
 
     /**
-     * Gives the Compose views a lifecycle and saved-state owner above the decor view.
+     * Creates the lifecycle and restores the saved state, so the Compose views have owners before
+     * they attach.
      *
      * [onAttachedToWindow] can run again on the same instance (the guard below logs that case), and
      * `SavedStateRegistry.performRestore` throws if it is called twice. Restoring and creating are
@@ -134,10 +164,18 @@ class DreamActivity :
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) {
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         }
-        window?.decorView?.let {
-            it.setViewTreeLifecycleOwner(this)
-            it.setViewTreeSavedStateRegistryOwner(this)
-        }
+    }
+
+    /**
+     * Gives the Compose views a lifecycle and a saved-state owner.
+     *
+     * The owners go on the content view, which is an ancestor of the Compose views, and not on
+     * window.decorView: the decor view needs the dream window, and some devices have no dream
+     * window to ask for - see [onAttachedToWindow].
+     */
+    private fun installViewTreeOwners(contentView: View) {
+        contentView.setViewTreeLifecycleOwner(this)
+        contentView.setViewTreeSavedStateRegistryOwner(this)
     }
 
     override fun onWakeUp() {
@@ -155,7 +193,10 @@ class DreamActivity :
 
         // Launched from here rather than onAttachedToWindow, so the dream's window is already
         // showing - an app without a visible window is not allowed to start an activity
-        if (GeneralPrefs.runAsActivity) {
+        if (GeneralPrefs.runAsActivity || handOverToActivity) {
+            if (handOverToActivity) {
+                Timber.i("This device has no usable dream window, handing over to an activity")
+            }
             startActivity(
                 Intent(this, TestActivity::class.java).apply {
                     putExtra(TestActivity.EXTRA_FROM_DREAM, true)

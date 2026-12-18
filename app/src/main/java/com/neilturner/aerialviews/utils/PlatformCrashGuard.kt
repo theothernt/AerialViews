@@ -13,6 +13,9 @@ private const val AUDIO_PORT_FRAME_CLASS_PREFIX = "android.media.AudioPortEventH
 private const val AUDIO_PORT_FRAME_METHOD = "handleMessage"
 private const val AUDIO_PORT_LISTENER = "android.media.AudioManager\$OnAudioPortUpdateListener"
 
+private const val DREAM_WINDOW_METHOD = "getWindow"
+private const val DREAM_WINDOW_CLASS = "DreamService"
+
 // system_server calls setWorkSource() on its "*launch*" wake lock without checking that it is held,
 // and never acquires that lock when an activity pauses because the screen is turning off. When such
 // a pause still resumes a next activity - what happens when the screensaver hands over to an
@@ -55,6 +58,17 @@ internal fun isAudioPortHandlerBug(throwable: Throwable): Boolean {
     }
 }
 
+// Some devices (eg. the SWTV-20AE-PRO on Android 10) ship a DreamService without getWindow().
+// The first call to it throws a NoSuchMethodError, which is a LinkageError, so a catch of
+// Exception does not see it and it arrives here as a fatal crash. The dream cannot show anything
+// without the window, but the process survives it: the system falls back to its own screensaver
+// instead of the app taking the device down with it.
+internal fun isDreamServiceWindowBug(throwable: Throwable): Boolean {
+    if (throwable !is NoSuchMethodError) return false
+    val message = throwable.message ?: return false
+    return message.contains(DREAM_WINDOW_METHOD) && message.contains(DREAM_WINDOW_CLASS)
+}
+
 // The handler the guard passes a crash it does not swallow to: whatever was installed after it,
 // normally Crashlytics, or the platform handler while the guard is still the outermost one.
 internal fun nextHandlerFor(
@@ -70,7 +84,7 @@ internal fun nextHandlerFor(
     }
 
 object PlatformCrashGuard {
-    private enum class PlatformBug { WAKE_LOCK, AUDIO_PORT }
+    private enum class PlatformBug { WAKE_LOCK, AUDIO_PORT, DREAM_WINDOW }
 
     // The wake lock crash arrives after ActivityThread.main() has already unwound and taking the
     // looper over is a big step, so it is only swallowed a few times. The audio port crash is
@@ -78,6 +92,11 @@ object PlatformCrashGuard {
     // it cannot repeat in a loop, and a teardown really can produce two of them milliseconds apart
     // (the video player and then the music player both drop their audio device callback).
     private const val MAX_WAKE_LOCK_SWALLOWED = 5
+
+    // The dream window crash happens when the dream attaches its window, which the system can ask
+    // for again after the dream is detached, so it is swallowed a few times like the wake lock
+    // crash rather than every time.
+    private const val MAX_DREAM_WINDOW_SWALLOWED = 5
 
     private val handler = Thread.UncaughtExceptionHandler { thread, throwable -> onUncaught(thread, throwable) }
 
@@ -99,6 +118,7 @@ object PlatformCrashGuard {
 
     private var hasInstalled = false
     private var wakeLockSwallowed = 0
+    private var dreamWindowSwallowed = 0
 
     // Describes the handler chain, for the runtime test harness and bug reports.
     internal fun chainDescription(): String {
@@ -106,6 +126,23 @@ object PlatformCrashGuard {
         val next = nextHandler?.javaClass?.name ?: "none"
         val previous = previousHandler?.javaClass?.name ?: "none"
         return "outermost=$outermost next=$next previous=$previous"
+    }
+
+    /**
+     * Forgets the remembered handler chain and the swallow counters, so the guard can be installed
+     * from a known state.
+     *
+     * The guard keeps the handler it saw on its first install for the life of the process, which is
+     * what it has to do in the app, but it also means that a test which installs the guard leaves
+     * that state behind for the next test - and the next test then delegates its crashes to the
+     * handler the earlier test happened to have installed.
+     */
+    internal fun resetForTests() {
+        hasInstalled = false
+        previousHandler = null
+        nextHandler = null
+        wakeLockSwallowed = 0
+        dreamWindowSwallowed = 0
     }
 
     /**
@@ -186,6 +223,15 @@ object PlatformCrashGuard {
                     MAX_WAKE_LOCK_SWALLOWED,
                 )
             }
+
+            PlatformBug.DREAM_WINDOW -> {
+                Timber.e(
+                    throwable,
+                    "Ignoring platform dream window crash (%d of %d), this device has no dream window",
+                    dreamWindowSwallowed,
+                    MAX_DREAM_WINDOW_SWALLOWED,
+                )
+            }
         }
         report(throwable)
         return true
@@ -195,6 +241,7 @@ object PlatformCrashGuard {
         when {
             isAudioPortHandlerBug(throwable) -> PlatformBug.AUDIO_PORT
             isLaunchWakeLockBug(throwable) -> PlatformBug.WAKE_LOCK
+            isDreamServiceWindowBug(throwable) -> PlatformBug.DREAM_WINDOW
             else -> null
         }
 
@@ -213,6 +260,15 @@ object PlatformCrashGuard {
                     false
                 } else {
                     wakeLockSwallowed++
+                    true
+                }
+            }
+
+            PlatformBug.DREAM_WINDOW -> {
+                if (thread !== Looper.getMainLooper().thread || dreamWindowSwallowed >= MAX_DREAM_WINDOW_SWALLOWED) {
+                    false
+                } else {
+                    dreamWindowSwallowed++
                     true
                 }
             }

@@ -45,6 +45,9 @@ class PlatformCrashGuardChainTest {
     @Before
     fun setUp() {
         seen.clear()
+        // The guard keeps the handler it saw on its first install, so it has to start from a clean
+        // state: another test in the same sandbox may have installed it already.
+        PlatformCrashGuard.resetForTests()
         savedHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler(platformHandler)
         PlatformCrashGuard.install()

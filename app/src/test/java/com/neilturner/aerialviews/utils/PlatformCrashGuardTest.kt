@@ -188,6 +188,28 @@ class PlatformCrashGuardTest {
         assertFalse(isAudioPortHandlerBug(crash))
     }
 
+    private val dreamWindowMessage =
+        "No virtual method getWindow()Landroid/view/Window; in class Landroid/service/dreams/DreamService; " +
+            "or its super classes (declaration of 'android.service.dreams.DreamService' appears in " +
+            "/system/framework/framework.jar!classes2.dex)"
+
+    @Test
+    fun `matches the crash thrown by a dream without a window`() {
+        assertTrue(isDreamServiceWindowBug(NoSuchMethodError(dreamWindowMessage)))
+    }
+
+    @Test
+    fun `ignores a missing method that is not the dream window`() {
+        val crash = NoSuchMethodError("No virtual method getWindow()Landroid/view/Window; in class Landroid/app/Activity;")
+
+        assertFalse(isDreamServiceWindowBug(crash))
+    }
+
+    @Test
+    fun `ignores the dream window message when it is not a missing method`() {
+        assertFalse(isDreamServiceWindowBug(IllegalStateException(dreamWindowMessage)))
+    }
+
     private val guardHandler = Thread.UncaughtExceptionHandler { _, _ -> }
     private val platformHandler = Thread.UncaughtExceptionHandler { _, _ -> }
     private val crashlyticsHandler = Thread.UncaughtExceptionHandler { _, _ -> }
