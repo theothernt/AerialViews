@@ -13,6 +13,10 @@ private const val AUDIO_PORT_FRAME_CLASS_PREFIX = "android.media.AudioPortEventH
 private const val AUDIO_PORT_FRAME_METHOD = "handleMessage"
 private const val AUDIO_PORT_LISTENER = "android.media.AudioManager\$OnAudioPortUpdateListener"
 
+private const val GMS_UNSAFE_INTENT_METHOD = "permitUnsafeIntentLaunch"
+private const val GMS_UNSAFE_INTENT_CLASS = "StrictMode\$VmPolicy\$Builder"
+private const val GMS_FRAME_CLASS_PREFIX = "com.google.android.gms."
+
 // system_server calls setWorkSource() on its "*launch*" wake lock without checking that it is held,
 // and never acquires that lock when an activity pauses because the screen is turning off. When such
 // a pause still resumes a next activity - what happens when the screensaver hands over to an
@@ -55,6 +59,21 @@ internal fun isAudioPortHandlerBug(throwable: Throwable): Boolean {
     }
 }
 
+// Play Services calls StrictMode.VmPolicy.Builder.permitUnsafeIntentLaunch() while connecting to
+// GMS, behind a PlatformVersion.isAtLeastS() check. That method has been public API since Android
+// 12 (API 31), so a device that reports API 31+ but whose framework.jar lacks it is running a
+// modified or incomplete framework - typically a ported ROM that spoofs its version. The failure
+// is a NoSuchMethodError on a GMS handler thread, which would otherwise take the whole process
+// down. GMS is degraded for the rest of the session, but the app and screensaver stay alive.
+internal fun isGmsUnsafeIntentBug(throwable: Throwable): Boolean {
+    if (throwable !is NoSuchMethodError) return false
+    val message = throwable.message ?: return false
+    if (!message.contains(GMS_UNSAFE_INTENT_METHOD) || !message.contains(GMS_UNSAFE_INTENT_CLASS)) {
+        return false
+    }
+    return throwable.stackTrace.any { frame -> frame.className.startsWith(GMS_FRAME_CLASS_PREFIX) }
+}
+
 // The handler the guard passes a crash it does not swallow to: whatever was installed after it,
 // normally Crashlytics, or the platform handler while the guard is still the outermost one.
 internal fun nextHandlerFor(
@@ -70,14 +89,17 @@ internal fun nextHandlerFor(
     }
 
 object PlatformCrashGuard {
-    private enum class PlatformBug { WAKE_LOCK, AUDIO_PORT }
+    private enum class PlatformBug { WAKE_LOCK, AUDIO_PORT, GMS_UNSAFE_INTENT }
 
     // The wake lock crash arrives after ActivityThread.main() has already unwound and taking the
     // looper over is a big step, so it is only swallowed a few times. The audio port crash is
     // swallowed every time with no cap: each one ends the framework's audio port handler thread, so
     // it cannot repeat in a loop, and a teardown really can produce two of them milliseconds apart
     // (the video player and then the music player both drop their audio device callback).
+    // The GMS crash ends a handler thread too, but GMS can start a new one and retry the connection,
+    // so it is capped like the wake lock crash.
     private const val MAX_WAKE_LOCK_SWALLOWED = 5
+    private const val MAX_GMS_UNSAFE_INTENT_SWALLOWED = 5
 
     private val handler = Thread.UncaughtExceptionHandler { thread, throwable -> onUncaught(thread, throwable) }
 
@@ -99,6 +121,7 @@ object PlatformCrashGuard {
 
     private var hasInstalled = false
     private var wakeLockSwallowed = 0
+    private var gmsUnsafeIntentSwallowed = 0
 
     // Describes the handler chain, for the runtime test harness and bug reports.
     internal fun chainDescription(): String {
@@ -186,6 +209,15 @@ object PlatformCrashGuard {
                     MAX_WAKE_LOCK_SWALLOWED,
                 )
             }
+
+            PlatformBug.GMS_UNSAFE_INTENT -> {
+                Timber.e(
+                    throwable,
+                    "Ignoring Play Services crash from a framework without permitUnsafeIntentLaunch() (%d of %d)",
+                    gmsUnsafeIntentSwallowed,
+                    MAX_GMS_UNSAFE_INTENT_SWALLOWED,
+                )
+            }
         }
         report(throwable)
         return true
@@ -195,6 +227,7 @@ object PlatformCrashGuard {
         when {
             isAudioPortHandlerBug(throwable) -> PlatformBug.AUDIO_PORT
             isLaunchWakeLockBug(throwable) -> PlatformBug.WAKE_LOCK
+            isGmsUnsafeIntentBug(throwable) -> PlatformBug.GMS_UNSAFE_INTENT
             else -> null
         }
 
@@ -213,6 +246,15 @@ object PlatformCrashGuard {
                     false
                 } else {
                     wakeLockSwallowed++
+                    true
+                }
+            }
+
+            PlatformBug.GMS_UNSAFE_INTENT -> {
+                if (gmsUnsafeIntentSwallowed >= MAX_GMS_UNSAFE_INTENT_SWALLOWED) {
+                    false
+                } else {
+                    gmsUnsafeIntentSwallowed++
                     true
                 }
             }

@@ -247,4 +247,87 @@ class PlatformCrashGuardTest {
 
         assertFalse(isLaunchWakeLockBug(first))
     }
+
+    private val gmsFrames =
+        arrayOf(
+            StackTraceElement(
+                "com.google.android.gms.common.util.zzc",
+                "zza",
+                "com.google.android.gms:play-services-basement@@18.10.0",
+                -1,
+            ),
+            StackTraceElement(
+                "com.google.android.gms.common.internal.BaseGmsClient",
+                "connect",
+                "com.google.android.gms:play-services-base@@18.4.0",
+                -1,
+            ),
+            StackTraceElement("android.os.Handler", "dispatchMessage", "Handler.java", 107),
+            StackTraceElement("android.os.Looper", "loop", "Looper.java", 214),
+            StackTraceElement("android.os.HandlerThread", "run", "HandlerThread.java", 67),
+        )
+
+    private fun gmsUnsafeIntentCrash(
+        message: String =
+            "No virtual method permitUnsafeIntentLaunch()Landroid/os/StrictMode\$VmPolicy\$Builder; " +
+                "in class Landroid/os/StrictMode\$VmPolicy\$Builder; or its super classes " +
+                "(declaration of 'android.os.StrictMode\$VmPolicy\$Builder' appears in " +
+                "/system/framework/framework.jar!classes2.dex)",
+        frames: Array<StackTraceElement> = gmsFrames,
+    ): NoSuchMethodError {
+        val crash = NoSuchMethodError(message)
+        crash.stackTrace = frames
+        return crash
+    }
+
+    @Test
+    fun `matches the Play Services crash from a framework without permitUnsafeIntentLaunch`() {
+        assertTrue(isGmsUnsafeIntentBug(gmsUnsafeIntentCrash()))
+    }
+
+    @Test
+    fun `ignores a missing method with another name`() {
+        val crash =
+            gmsUnsafeIntentCrash(
+                message =
+                    "No virtual method detectUnsafeIntentLaunch()Landroid/os/StrictMode\$VmPolicy\$Builder; " +
+                        "in class Landroid/os/StrictMode\$VmPolicy\$Builder;",
+            )
+
+        assertFalse(isGmsUnsafeIntentBug(crash))
+    }
+
+    @Test
+    fun `ignores a missing framework method raised outside Play Services`() {
+        val crash =
+            gmsUnsafeIntentCrash(
+                frames =
+                    arrayOf(
+                        StackTraceElement(
+                            "com.neilturner.aerialviews.ui.screensaver.DreamActivity",
+                            "onCreate",
+                            "DreamActivity.kt",
+                            42,
+                        ),
+                    ),
+            )
+
+        assertFalse(isGmsUnsafeIntentBug(crash))
+    }
+
+    @Test
+    fun `ignores another kind of error with the same message`() {
+        val crash = NoClassDefFoundError(gmsUnsafeIntentCrash().message)
+        crash.stackTrace = gmsFrames
+
+        assertFalse(isGmsUnsafeIntentBug(crash))
+    }
+
+    @Test
+    fun `ignores a Play Services missing method without a message`() {
+        val crash = NoSuchMethodError()
+        crash.stackTrace = gmsFrames
+
+        assertFalse(isGmsUnsafeIntentBug(crash))
+    }
 }

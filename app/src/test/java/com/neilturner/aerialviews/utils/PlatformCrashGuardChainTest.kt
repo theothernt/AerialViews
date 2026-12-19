@@ -42,6 +42,24 @@ class PlatformCrashGuardChainTest {
                 )
         }
 
+    private fun gmsUnsafeIntentCrash(): NoSuchMethodError =
+        NoSuchMethodError(
+            "No virtual method permitUnsafeIntentLaunch()Landroid/os/StrictMode\$VmPolicy\$Builder; " +
+                "in class Landroid/os/StrictMode\$VmPolicy\$Builder; or its super classes " +
+                "(declaration of 'android.os.StrictMode\$VmPolicy\$Builder' appears in " +
+                "/system/framework/framework.jar!classes2.dex)",
+        ).apply {
+            stackTrace =
+                arrayOf(
+                    StackTraceElement(
+                        "com.google.android.gms.common.util.zzc",
+                        "zza",
+                        "com.google.android.gms:play-services-basement@@18.10.0",
+                        -1,
+                    ),
+                )
+        }
+
     @Before
     fun setUp() {
         seen.clear()
@@ -124,6 +142,18 @@ class PlatformCrashGuardChainTest {
 
         dispatch(outermost, IllegalStateException("real app fault"))
 
+        assertEquals(listOf("crashlytics", "platform"), seen)
+    }
+
+    @Test
+    fun `Play Services crashes are swallowed until the budget runs out`() {
+        val outermost = crashlyticsOverGuard()
+
+        repeat(5) { dispatch(outermost, gmsUnsafeIntentCrash()) }
+        assertEquals(emptyList<String>(), seen)
+
+        // The sixth is beyond the cap, so it is reported and ends the process as usual.
+        dispatch(outermost, gmsUnsafeIntentCrash())
         assertEquals(listOf("crashlytics", "platform"), seen)
     }
 }
