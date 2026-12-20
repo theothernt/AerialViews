@@ -82,6 +82,23 @@ class PlatformCrashGuardChainTest {
                 )
         }
 
+    private fun gmsCertificateCrash(): SecurityException =
+        SecurityException(
+            "GoogleCertificatesRslt: not allowed: pkg=com.neilturner.aerialviews, " +
+                "sha256=[24a21f5ca798baf07cd2150df736017ca68c457936be08bcd755a6853512bd26], " +
+                "atk=false, ver=265031112.true (go/gsrlt)",
+        ).apply {
+            stackTrace =
+                arrayOf(
+                    StackTraceElement(
+                        "com.google.android.gms.internal.measurement.zzbl",
+                        "zzc",
+                        "com.google.android.gms:play-services-measurement-base@@23.2.0",
+                        3,
+                    ),
+                )
+        }
+
     @Before
     fun setUp() {
         seen.clear()
@@ -184,6 +201,18 @@ class PlatformCrashGuardChainTest {
 
         dispatch(outermost, IllegalStateException("real app fault"))
 
+        assertEquals(listOf("crashlytics", "platform"), seen)
+    }
+
+    @Test
+    fun `Play Services certificate rejections are swallowed until the budget runs out`() {
+        val outermost = crashlyticsOverGuard()
+
+        repeat(5) { dispatch(outermost, gmsCertificateCrash()) }
+        assertEquals(emptyList<String>(), seen)
+
+        // The sixth is beyond the cap, so it is reported and ends the process as usual.
+        dispatch(outermost, gmsCertificateCrash())
         assertEquals(listOf("crashlytics", "platform"), seen)
     }
 

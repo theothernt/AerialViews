@@ -21,6 +21,11 @@ private const val MEDIA_CODEC_DISPLAY_FRAME_CLASS_PREFIX = "android.media.MediaC
 private const val MEDIA_CODEC_DISPLAY_FRAME_METHOD = "onDisplayChanged"
 private const val DISPLAY_INFO_GET_MODE = "DisplayInfo.getMode()"
 
+private const val GOOGLE_CERTIFICATES_RESULT = "GoogleCertificatesRslt"
+private const val GOOGLE_CERTIFICATES_NOT_ALLOWED = "not allowed"
+private const val GOOGLE_CERTIFICATES_PKG = "pkg=com.neilturner.aerialviews"
+private const val GMS_MEASUREMENT_FRAME_CLASS_PREFIX = "com.google.android.gms.internal.measurement."
+
 // system_server calls setWorkSource() on its "*launch*" wake lock without checking that it is held,
 // and never acquires that lock when an activity pauses because the screen is turning off. When such
 // a pause still resumes a next activity - what happens when the screensaver hands over to an
@@ -97,6 +102,26 @@ internal fun isMediaCodecDisplayChangedBug(throwable: Throwable): Boolean {
     }
 }
 
+// When Firebase Analytics' Measurement client connects to Play Services and registers its
+// listener, GMS checks the caller's signing certificate and can reject it with this
+// SecurityException, thrown on a GMS handler thread with no app frame. The SHA-256 in the message
+// matches neither our upload keys nor the debug key, consistent with Play App Signing re-signing;
+// the same signature is reported across stock devices and unrelated apps since April 2026
+// (firebase-android-sdk#8079), which points at a GMS-side change rather than a tampered APK. The
+// thread dies with the crash, the Measurement connection is degraded for the session, and GMS can
+// start a new handler thread and retry, so this one is capped like the other GMS crash below.
+internal fun isGmsCertificateRejectedBug(throwable: Throwable): Boolean {
+    if (throwable !is SecurityException) return false
+    val message = throwable.message ?: return false
+    if (!message.contains(GOOGLE_CERTIFICATES_RESULT) ||
+        !message.contains(GOOGLE_CERTIFICATES_NOT_ALLOWED) ||
+        !message.contains(GOOGLE_CERTIFICATES_PKG)
+    ) {
+        return false
+    }
+    return throwable.stackTrace.any { frame -> frame.className.startsWith(GMS_MEASUREMENT_FRAME_CLASS_PREFIX) }
+}
+
 // The handler the guard passes a crash it does not swallow to: whatever was installed after it,
 // normally Crashlytics, or the platform handler while the guard is still the outermost one.
 internal fun nextHandlerFor(
@@ -112,7 +137,13 @@ internal fun nextHandlerFor(
     }
 
 object PlatformCrashGuard {
-    private enum class PlatformBug { WAKE_LOCK, AUDIO_PORT, GMS_UNSAFE_INTENT, MEDIA_CODEC_DISPLAY_CHANGED }
+    private enum class PlatformBug {
+        WAKE_LOCK,
+        AUDIO_PORT,
+        GMS_UNSAFE_INTENT,
+        MEDIA_CODEC_DISPLAY_CHANGED,
+        GMS_CERTIFICATE_REJECTED,
+    }
 
     // The wake lock crash arrives after ActivityThread.main() has already unwound and taking the
     // looper over is a big step, so it is only swallowed a few times. The audio port crash is
@@ -122,10 +153,11 @@ object PlatformCrashGuard {
     // MediaCodec display crash is uncapped for a similar reason: each one ends the handler thread
     // dispatching to that codec's listener, so it cannot tight-loop - a later codec may register
     // again and crash again, but only once per registration, at the cost of one non-fatal each.
-    // The GMS crash ends a handler thread too, but GMS can start a new one and retry the connection,
-    // so it is capped like the wake lock crash.
+    // The GMS crashes end a handler thread too, but GMS can start a new one and retry the
+    // connection, so they are capped like the wake lock crash.
     private const val MAX_WAKE_LOCK_SWALLOWED = 5
     private const val MAX_GMS_UNSAFE_INTENT_SWALLOWED = 5
+    private const val MAX_GMS_CERTIFICATE_SWALLOWED = 5
 
     private val handler = Thread.UncaughtExceptionHandler { thread, throwable -> onUncaught(thread, throwable) }
 
@@ -148,6 +180,7 @@ object PlatformCrashGuard {
     private var hasInstalled = false
     private var wakeLockSwallowed = 0
     private var gmsUnsafeIntentSwallowed = 0
+    private var gmsCertificateSwallowed = 0
 
     // Describes the handler chain, for the runtime test harness and bug reports.
     internal fun chainDescription(): String {
@@ -252,6 +285,15 @@ object PlatformCrashGuard {
                     "Ignoring platform MediaCodec display changed crash, that listener's handler thread ends",
                 )
             }
+
+            PlatformBug.GMS_CERTIFICATE_REJECTED -> {
+                Timber.e(
+                    throwable,
+                    "Ignoring Play Services certificate rejection crash (%d of %d), analytics measurement is degraded",
+                    gmsCertificateSwallowed,
+                    MAX_GMS_CERTIFICATE_SWALLOWED,
+                )
+            }
         }
         report(throwable)
         return true
@@ -263,6 +305,7 @@ object PlatformCrashGuard {
             isLaunchWakeLockBug(throwable) -> PlatformBug.WAKE_LOCK
             isGmsUnsafeIntentBug(throwable) -> PlatformBug.GMS_UNSAFE_INTENT
             isMediaCodecDisplayChangedBug(throwable) -> PlatformBug.MEDIA_CODEC_DISPLAY_CHANGED
+            isGmsCertificateRejectedBug(throwable) -> PlatformBug.GMS_CERTIFICATE_REJECTED
             else -> null
         }
 
@@ -290,6 +333,15 @@ object PlatformCrashGuard {
                     false
                 } else {
                     gmsUnsafeIntentSwallowed++
+                    true
+                }
+            }
+
+            PlatformBug.GMS_CERTIFICATE_REJECTED -> {
+                if (gmsCertificateSwallowed >= MAX_GMS_CERTIFICATE_SWALLOWED) {
+                    false
+                } else {
+                    gmsCertificateSwallowed++
                     true
                 }
             }

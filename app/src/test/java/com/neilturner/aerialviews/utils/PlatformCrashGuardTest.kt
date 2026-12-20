@@ -406,4 +406,96 @@ class PlatformCrashGuardTest {
 
         assertFalse(isMediaCodecDisplayChangedBug(crash))
     }
+
+    private val gmsCertificateFrames =
+        arrayOf(
+            StackTraceElement(
+                "com.google.android.gms.internal.measurement.zzbl",
+                "zzc",
+                "com.google.android.gms:play-services-measurement-base@@23.2.0",
+                3,
+            ),
+            StackTraceElement(
+                "com.google.android.gms.internal.measurement.zzmv",
+                "zzj",
+                "com.google.android.gms:play-services-measurement-base@@23.2.0",
+                4,
+            ),
+            StackTraceElement(
+                "com.google.android.gms.common.api.internal.zabq",
+                "onConnected",
+                "com.google.android.gms:play-services-base@@18.4.0",
+                2,
+            ),
+            StackTraceElement("android.os.Handler", "dispatchMessage", "Handler.java", 107),
+            StackTraceElement("android.os.Looper", "loop", "Looper.java", 214),
+            StackTraceElement("android.os.HandlerThread", "run", "HandlerThread.java", 67),
+        )
+
+    private fun gmsCertificateCrash(
+        message: String =
+            "GoogleCertificatesRslt: not allowed: pkg=com.neilturner.aerialviews, " +
+                "sha256=[24a21f5ca798baf07cd2150df736017ca68c457936be08bcd755a6853512bd26], " +
+                "atk=false, ver=265031112.true (go/gsrlt)",
+        frames: Array<StackTraceElement> = gmsCertificateFrames,
+    ): SecurityException {
+        val crash = SecurityException(message)
+        crash.stackTrace = frames
+        return crash
+    }
+
+    @Test
+    fun `matches the Play Services certificate rejection from a MiTV`() {
+        assertTrue(isGmsCertificateRejectedBug(gmsCertificateCrash()))
+    }
+
+    @Test
+    fun `matches the certificate rejection for a debug package name`() {
+        val crash =
+            gmsCertificateCrash(
+                message =
+                    "GoogleCertificatesRslt: not allowed: pkg=com.neilturner.aerialviews.debug, " +
+                        "sha256=[1accf7428d17eb95f8f4322ba46bc8e29b86ca1468f32500ed00a447f4b87b5], " +
+                        "atk=false, ver=265031112.true (go/gsrlt)",
+            )
+
+        assertTrue(isGmsCertificateRejectedBug(crash))
+    }
+
+    @Test
+    fun `ignores a certificate rejection naming another package`() {
+        val crash = gmsCertificateCrash(message = "GoogleCertificatesRslt: not allowed: pkg=com.example.other")
+        assertFalse(isGmsCertificateRejectedBug(crash))
+    }
+
+    @Test
+    fun `ignores a certificate rejection with another message`() {
+        assertFalse(isGmsCertificateRejectedBug(gmsCertificateCrash(message = "GoogleCertificatesRslt: failed")))
+    }
+
+    @Test
+    fun `ignores a certificate rejection raised outside Measurement`() {
+        val crash =
+            gmsCertificateCrash(
+                frames =
+                    arrayOf(
+                        StackTraceElement(
+                            "com.neilturner.aerialviews.utils.FirebaseHelper",
+                            "init",
+                            "FirebaseHelper.kt",
+                            42,
+                        ),
+                    ),
+            )
+
+        assertFalse(isGmsCertificateRejectedBug(crash))
+    }
+
+    @Test
+    fun `ignores another kind of exception with the certificate message`() {
+        val crash = IllegalStateException(gmsCertificateCrash().message)
+        crash.stackTrace = gmsCertificateFrames
+
+        assertFalse(isGmsCertificateRejectedBug(crash))
+    }
 }

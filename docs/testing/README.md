@@ -287,6 +287,7 @@ reaching Crashlytics as a fatal. Pass it as the `crash` extra instead of a confi
 |---|---|
 | `audioPort` | Audio port handler NPE from `AudioPortEventHandler` |
 | `mediaCodecDisplay` | `MediaCodec$1.onDisplayChanged` NPE on `DisplayInfo.getMode()` (Shield vendor firmware) |
+| `gmsCertificates` | `GoogleCertificatesRslt: not allowed` SecurityException from GMS Measurement (capped at 5 swallows) |
 
 ```sh
 adb shell am broadcast \

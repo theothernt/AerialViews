@@ -97,6 +97,10 @@ class TestConfigReceiver : BroadcastReceiver() {
                     mediaCodecDisplayCrash()
                 }
 
+                CRASH_GMS_CERTIFICATES -> {
+                    gmsCertificateCrash()
+                }
+
                 else -> {
                     Timber.e("TestConfigReceiver: unknown crash '$name'")
                     return
@@ -132,6 +136,40 @@ class TestConfigReceiver : BroadcastReceiver() {
                     ),
                     StackTraceElement("android.os.Handler", "dispatchMessage", "Handler.java", 106),
                     StackTraceElement("android.os.Looper", "loop", "Looper.java", 223),
+                    StackTraceElement("android.os.HandlerThread", "run", "HandlerThread.java", 67),
+                )
+        }
+
+    // Same shape as the GMS bug: a SecurityException with no app frame, thrown on a GMS handler
+    // thread when Measurement's certificate check rejects the caller.
+    private fun gmsCertificateCrash(): SecurityException =
+        SecurityException(
+            "GoogleCertificatesRslt: not allowed: pkg=com.neilturner.aerialviews, " +
+                "sha256=[24a21f5ca798baf07cd2150df736017ca68c457936be08bcd755a6853512bd26], " +
+                "atk=false, ver=265031112.true (go/gsrlt)",
+        ).apply {
+            stackTrace =
+                arrayOf(
+                    StackTraceElement(
+                        "android.os.Parcel",
+                        "createException",
+                        "Parcel.java",
+                        2072,
+                    ),
+                    StackTraceElement(
+                        "com.google.android.gms.internal.measurement.zzbl",
+                        "zzc",
+                        "com.google.android.gms:play-services-measurement-base@@23.2.0",
+                        3,
+                    ),
+                    StackTraceElement(
+                        "com.google.android.gms.common.api.internal.zabq",
+                        "onConnected",
+                        "com.google.android.gms:play-services-base@@18.4.0",
+                        2,
+                    ),
+                    StackTraceElement("android.os.Handler", "dispatchMessage", "Handler.java", 107),
+                    StackTraceElement("android.os.Looper", "loop", "Looper.java", 214),
                     StackTraceElement("android.os.HandlerThread", "run", "HandlerThread.java", 67),
                 )
         }
@@ -198,5 +236,6 @@ class TestConfigReceiver : BroadcastReceiver() {
         const val EXTRA_CRASH = "crash"
         const val CRASH_AUDIO_PORT = "audioPort"
         const val CRASH_MEDIA_CODEC_DISPLAY = "mediaCodecDisplay"
+        const val CRASH_GMS_CERTIFICATES = "gmsCertificates"
     }
 }
