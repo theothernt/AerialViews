@@ -330,4 +330,80 @@ class PlatformCrashGuardTest {
 
         assertFalse(isGmsUnsafeIntentBug(crash))
     }
+
+    private val mediaCodecDisplayFrames =
+        arrayOf(
+            StackTraceElement(
+                "android.media.MediaCodec\$1",
+                "onDisplayChanged",
+                "MediaCodec.java",
+                2143,
+            ),
+            StackTraceElement(
+                "android.hardware.display.DisplayManagerGlobal\$DisplayListenerDelegate",
+                "handleMessage",
+                "DisplayManagerGlobal.java",
+                736,
+            ),
+            StackTraceElement("android.os.Handler", "dispatchMessage", "Handler.java", 106),
+            StackTraceElement("android.os.Looper", "loop", "Looper.java", 223),
+            StackTraceElement("android.os.HandlerThread", "run", "HandlerThread.java", 67),
+        )
+
+    private fun mediaCodecDisplayCrash(
+        message: String =
+            "Attempt to invoke virtual method 'android.view.Display\$Mode android.view.DisplayInfo.getMode()' " +
+                "on a null object reference",
+        frames: Array<StackTraceElement> = mediaCodecDisplayFrames,
+    ): NullPointerException {
+        val crash = NullPointerException(message)
+        crash.stackTrace = frames
+        return crash
+    }
+
+    @Test
+    fun `matches the MediaCodec display changed crash from a Shield`() {
+        assertTrue(isMediaCodecDisplayChangedBug(mediaCodecDisplayCrash()))
+    }
+
+    @Test
+    fun `ignores a DisplayInfo getMode failure raised outside MediaCodec`() {
+        val crash =
+            mediaCodecDisplayCrash(
+                frames =
+                    arrayOf(
+                        StackTraceElement(
+                            "com.neilturner.aerialviews.ui.helpers.RefreshRateHelper",
+                            "setRefreshRate",
+                            "RefreshRateHelper.kt",
+                            44,
+                        ),
+                    ),
+            )
+
+        assertFalse(isMediaCodecDisplayChangedBug(crash))
+    }
+
+    @Test
+    fun `ignores a MediaCodec display changed failure with another message`() {
+        assertFalse(
+            isMediaCodecDisplayChangedBug(mediaCodecDisplayCrash(message = "Attempt to invoke a virtual method")),
+        )
+    }
+
+    @Test
+    fun `ignores another kind of exception from MediaCodec onDisplayChanged`() {
+        val crash = IllegalStateException("Attempt to invoke virtual method DisplayInfo.getMode() on a null object")
+        crash.stackTrace = mediaCodecDisplayFrames
+
+        assertFalse(isMediaCodecDisplayChangedBug(crash))
+    }
+
+    @Test
+    fun `ignores a MediaCodec display changed crash without a message`() {
+        val crash = NullPointerException()
+        crash.stackTrace = mediaCodecDisplayFrames
+
+        assertFalse(isMediaCodecDisplayChangedBug(crash))
+    }
 }

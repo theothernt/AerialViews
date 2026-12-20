@@ -17,6 +17,10 @@ private const val GMS_UNSAFE_INTENT_METHOD = "permitUnsafeIntentLaunch"
 private const val GMS_UNSAFE_INTENT_CLASS = "StrictMode\$VmPolicy\$Builder"
 private const val GMS_FRAME_CLASS_PREFIX = "com.google.android.gms."
 
+private const val MEDIA_CODEC_DISPLAY_FRAME_CLASS_PREFIX = "android.media.MediaCodec\$"
+private const val MEDIA_CODEC_DISPLAY_FRAME_METHOD = "onDisplayChanged"
+private const val DISPLAY_INFO_GET_MODE = "DisplayInfo.getMode()"
+
 // system_server calls setWorkSource() on its "*launch*" wake lock without checking that it is held,
 // and never acquires that lock when an activity pauses because the screen is turning off. When such
 // a pause still resumes a next activity - what happens when the screensaver hands over to an
@@ -74,6 +78,25 @@ internal fun isGmsUnsafeIntentBug(throwable: Throwable): Boolean {
     return throwable.stackTrace.any { frame -> frame.className.startsWith(GMS_FRAME_CLASS_PREFIX) }
 }
 
+// This is not stock AOSP: neither android11-release nor current main MediaCodec has a
+// DisplayListener, so the Shield's Android 11 firmware carries a vendor customization that
+// registers one per video codec. Its onDisplayChanged looks up the changing display's DisplayInfo
+// and calls getMode() on it without a null check. While a display is going away or switching
+// mode - an HDMI renegotiation, the TV changing resolution, or a requested display mode switch -
+// that lookup can come back null, and the NPE lands on the handler thread dispatching to that
+// listener, with no app frame in it, taking the process down in the middle of playback. That
+// dispatch thread dies with the crash; a later codec could register a fresh listener and hit the
+// same bug, but playback is unaffected either way and the app registers no display listener of
+// its own.
+internal fun isMediaCodecDisplayChangedBug(throwable: Throwable): Boolean {
+    if (throwable !is NullPointerException) return false
+    if (throwable.message?.contains(DISPLAY_INFO_GET_MODE) != true) return false
+    return throwable.stackTrace.any { frame ->
+        frame.className.startsWith(MEDIA_CODEC_DISPLAY_FRAME_CLASS_PREFIX) &&
+            frame.methodName == MEDIA_CODEC_DISPLAY_FRAME_METHOD
+    }
+}
+
 // The handler the guard passes a crash it does not swallow to: whatever was installed after it,
 // normally Crashlytics, or the platform handler while the guard is still the outermost one.
 internal fun nextHandlerFor(
@@ -89,13 +112,16 @@ internal fun nextHandlerFor(
     }
 
 object PlatformCrashGuard {
-    private enum class PlatformBug { WAKE_LOCK, AUDIO_PORT, GMS_UNSAFE_INTENT }
+    private enum class PlatformBug { WAKE_LOCK, AUDIO_PORT, GMS_UNSAFE_INTENT, MEDIA_CODEC_DISPLAY_CHANGED }
 
     // The wake lock crash arrives after ActivityThread.main() has already unwound and taking the
     // looper over is a big step, so it is only swallowed a few times. The audio port crash is
     // swallowed every time with no cap: each one ends the framework's audio port handler thread, so
     // it cannot repeat in a loop, and a teardown really can produce two of them milliseconds apart
-    // (the video player and then the music player both drop their audio device callback).
+    // (the video player and then the music player both drop their audio device callback). The
+    // MediaCodec display crash is uncapped for a similar reason: each one ends the handler thread
+    // dispatching to that codec's listener, so it cannot tight-loop - a later codec may register
+    // again and crash again, but only once per registration, at the cost of one non-fatal each.
     // The GMS crash ends a handler thread too, but GMS can start a new one and retry the connection,
     // so it is capped like the wake lock crash.
     private const val MAX_WAKE_LOCK_SWALLOWED = 5
@@ -174,7 +200,8 @@ object PlatformCrashGuard {
                 delegate(thread, throwable)
                 return
             }
-            // The audio port crash is thrown on a framework handler thread, which just ends.
+            // The audio port and MediaCodec display crashes are thrown on framework handler
+            // threads, which just end.
             if (thread === Looper.getMainLooper().thread) {
                 // Taking the looper over is a new dispatch, not a nested delivery of this crash.
                 handling.remove()
@@ -218,6 +245,13 @@ object PlatformCrashGuard {
                     MAX_GMS_UNSAFE_INTENT_SWALLOWED,
                 )
             }
+
+            PlatformBug.MEDIA_CODEC_DISPLAY_CHANGED -> {
+                Timber.e(
+                    throwable,
+                    "Ignoring platform MediaCodec display changed crash, that listener's handler thread ends",
+                )
+            }
         }
         report(throwable)
         return true
@@ -228,6 +262,7 @@ object PlatformCrashGuard {
             isAudioPortHandlerBug(throwable) -> PlatformBug.AUDIO_PORT
             isLaunchWakeLockBug(throwable) -> PlatformBug.WAKE_LOCK
             isGmsUnsafeIntentBug(throwable) -> PlatformBug.GMS_UNSAFE_INTENT
+            isMediaCodecDisplayChangedBug(throwable) -> PlatformBug.MEDIA_CODEC_DISPLAY_CHANGED
             else -> null
         }
 
@@ -237,7 +272,7 @@ object PlatformCrashGuard {
         bug: PlatformBug,
     ): Boolean =
         when (bug) {
-            PlatformBug.AUDIO_PORT -> {
+            PlatformBug.AUDIO_PORT, PlatformBug.MEDIA_CODEC_DISPLAY_CHANGED -> {
                 true
             }
 

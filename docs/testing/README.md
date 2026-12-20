@@ -277,6 +277,29 @@ adb shell "am broadcast \
 
 The app id differs for debug builds, where it is `com.neilturner.aerialviews.debug`.
 
+## Injecting platform crashes
+
+The receiver can also throw a fake framework crash on a worker thread, to check on a real device
+that `PlatformCrashGuard` swallows it (recorded as a non-fatal, process stays alive) instead of it
+reaching Crashlytics as a fatal. Pass it as the `crash` extra instead of a config:
+
+| Value | Crash |
+|---|---|
+| `audioPort` | Audio port handler NPE from `AudioPortEventHandler` |
+| `mediaCodecDisplay` | `MediaCodec$1.onDisplayChanged` NPE on `DisplayInfo.getMode()` (Shield vendor firmware) |
+
+```sh
+adb shell am broadcast \
+  -n com.neilturner.aerialviews/com.neilturner.aerialviews.testconfig.TestConfigReceiver \
+  -a com.neilturner.aerialviews.testconfig.APPLY \
+  --es crash mediaCodecDisplay
+```
+
+The receiver reinstalls `PlatformCrashGuard` on top first, exactly as dream start does, then logs
+the handler chain (`crash chain outermost=...`) and `throwing the mediaCodecDisplay crash`. A PASS
+is the app still running afterwards with an `Ignoring platform ... crash` log line and no fatal in
+Crashlytics.
+
 ## Verifying a run
 
 ```sh

@@ -60,6 +60,28 @@ class PlatformCrashGuardChainTest {
                 )
         }
 
+    private fun mediaCodecDisplayCrash(): NullPointerException =
+        NullPointerException(
+            "Attempt to invoke virtual method 'android.view.Display\$Mode android.view.DisplayInfo.getMode()' " +
+                "on a null object reference",
+        ).apply {
+            stackTrace =
+                arrayOf(
+                    StackTraceElement(
+                        "android.media.MediaCodec\$1",
+                        "onDisplayChanged",
+                        "MediaCodec.java",
+                        2143,
+                    ),
+                    StackTraceElement(
+                        "android.hardware.display.DisplayManagerGlobal\$DisplayListenerDelegate",
+                        "handleMessage",
+                        "DisplayManagerGlobal.java",
+                        736,
+                    ),
+                )
+        }
+
     @Before
     fun setUp() {
         seen.clear()
@@ -133,6 +155,26 @@ class PlatformCrashGuardChainTest {
         dispatch(outermost, audioPortCrash())
         dispatch(outermost, audioPortCrash())
 
+        assertEquals(emptyList<String>(), seen)
+    }
+
+    @Test
+    fun `a swallowed MediaCodec display crash never reaches crashlytics`() {
+        val outermost = crashlyticsOverGuard()
+
+        dispatch(outermost, mediaCodecDisplayCrash())
+
+        assertEquals(emptyList<String>(), seen)
+    }
+
+    @Test
+    fun `MediaCodec display crashes that arrive back to back are all swallowed`() {
+        val outermost = crashlyticsOverGuard()
+
+        // Deliberately uncapped, unlike the Play Services crash below: each swallow ends the
+        // handler thread dispatching to that codec's listener, so repeats can only come from a
+        // later codec registering a fresh listener - one non-fatal per codec, never a tight loop.
+        repeat(3) { dispatch(outermost, mediaCodecDisplayCrash()) }
         assertEquals(emptyList<String>(), seen)
     }
 

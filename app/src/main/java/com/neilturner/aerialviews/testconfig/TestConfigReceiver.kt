@@ -87,16 +87,54 @@ class TestConfigReceiver : BroadcastReceiver() {
      * its players, so Crashlytics sits below the guard when the crash is thrown.
      */
     private fun throwTestCrash(name: String) {
-        if (name != CRASH_AUDIO_PORT) {
-            Timber.e("TestConfigReceiver: unknown crash '$name'")
-            return
-        }
+        val crash =
+            when (name) {
+                CRASH_AUDIO_PORT -> {
+                    audioPortCrash()
+                }
+
+                CRASH_MEDIA_CODEC_DISPLAY -> {
+                    mediaCodecDisplayCrash()
+                }
+
+                else -> {
+                    Timber.e("TestConfigReceiver: unknown crash '$name'")
+                    return
+                }
+            }
 
         PlatformCrashGuard.install()
         Timber.i("TestConfigReceiver: crash chain %s", PlatformCrashGuard.chainDescription())
-        Timber.i("TestConfigReceiver: throwing the audio port crash on a worker thread")
-        Thread({ throw audioPortCrash() }, "test-audio-port").start()
+        Timber.i("TestConfigReceiver: throwing the %s crash on a worker thread", name)
+        Thread({ throw crash }, "test-$name").start()
     }
+
+    // Same shape as the framework bug: an NPE with no app frame, thrown on DisplayManagerGlobal's
+    // handler thread when MediaCodec dereferences the null DisplayInfo for a changing display.
+    private fun mediaCodecDisplayCrash(): NullPointerException =
+        NullPointerException(
+            "Attempt to invoke virtual method 'android.view.Display\$Mode android.view.DisplayInfo.getMode()' " +
+                "on a null object reference",
+        ).apply {
+            stackTrace =
+                arrayOf(
+                    StackTraceElement(
+                        "android.media.MediaCodec\$1",
+                        "onDisplayChanged",
+                        "MediaCodec.java",
+                        2143,
+                    ),
+                    StackTraceElement(
+                        "android.hardware.display.DisplayManagerGlobal\$DisplayListenerDelegate",
+                        "handleMessage",
+                        "DisplayManagerGlobal.java",
+                        736,
+                    ),
+                    StackTraceElement("android.os.Handler", "dispatchMessage", "Handler.java", 106),
+                    StackTraceElement("android.os.Looper", "loop", "Looper.java", 223),
+                    StackTraceElement("android.os.HandlerThread", "run", "HandlerThread.java", 67),
+                )
+        }
 
     // Same shape as the framework bug: an NPE with no app frame, thrown on the audio port handler
     // thread when AudioManager's listener has already been cleared.
@@ -159,5 +197,6 @@ class TestConfigReceiver : BroadcastReceiver() {
         const val EXTRA_PARTIAL = "partial"
         const val EXTRA_CRASH = "crash"
         const val CRASH_AUDIO_PORT = "audioPort"
+        const val CRASH_MEDIA_CODEC_DISPLAY = "mediaCodecDisplay"
     }
 }
