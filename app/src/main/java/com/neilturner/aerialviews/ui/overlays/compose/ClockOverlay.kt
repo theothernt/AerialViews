@@ -13,6 +13,7 @@ import com.neilturner.aerialviews.ui.overlays.compose.components.OverlayText
 import com.neilturner.aerialviews.ui.overlays.utils.ClockFormatter
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The clock overlay. The ticker wakes on the minute boundary rather than every second, which is
@@ -34,7 +35,7 @@ fun ClockOverlay(
     LaunchedEffect(pattern) {
         while (true) {
             time = LocalDateTime.now()
-            delay(ClockFormatter.millisToNextMinute(time))
+            delay(ClockFormatter.millisToNextMinute(time).milliseconds)
         }
     }
 

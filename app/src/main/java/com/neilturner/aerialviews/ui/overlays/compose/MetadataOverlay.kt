@@ -16,6 +16,7 @@ import com.neilturner.aerialviews.ui.overlays.utils.PoiText
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val POI_POLL_MILLIS = 1000L
 
@@ -31,7 +32,7 @@ private suspend fun awaitCheck(
     millis: Long,
     waitForNextCheck: (suspend (Long) -> Unit)?,
 ) {
-    if (waitForNextCheck != null) waitForNextCheck(millis) else delay(millis)
+    if (waitForNextCheck != null) waitForNextCheck(millis) else delay(millis.milliseconds)
 }
 
 /**

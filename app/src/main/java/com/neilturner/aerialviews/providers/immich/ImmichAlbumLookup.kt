@@ -7,6 +7,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.Response
+import kotlin.time.Duration.Companion.milliseconds
 
 internal class ImmichAlbumLookup(
     private val fetch: suspend (String) -> Response<List<Album>>,
@@ -33,7 +34,7 @@ internal class ImmichAlbumLookup(
     private suspend fun load(id: String): String? {
         val response =
             try {
-                withTimeoutOrNull(1500L) { fetch(id) } ?: return null
+                withTimeoutOrNull(1500L.milliseconds) { fetch(id) } ?: return null
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

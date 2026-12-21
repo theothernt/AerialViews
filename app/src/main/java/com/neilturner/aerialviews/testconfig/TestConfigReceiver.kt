@@ -117,19 +117,19 @@ class TestConfigReceiver : BroadcastReceiver() {
     // handler thread when MediaCodec dereferences the null DisplayInfo for a changing display.
     private fun mediaCodecDisplayCrash(): NullPointerException =
         NullPointerException(
-            "Attempt to invoke virtual method 'android.view.Display\$Mode android.view.DisplayInfo.getMode()' " +
+            $$"Attempt to invoke virtual method 'android.view.Display$Mode android.view.DisplayInfo.getMode()' " +
                 "on a null object reference",
         ).apply {
             stackTrace =
                 arrayOf(
                     StackTraceElement(
-                        "android.media.MediaCodec\$1",
+	                    $$"android.media.MediaCodec$1",
                         "onDisplayChanged",
                         "MediaCodec.java",
                         2143,
                     ),
                     StackTraceElement(
-                        "android.hardware.display.DisplayManagerGlobal\$DisplayListenerDelegate",
+	                    $$"android.hardware.display.DisplayManagerGlobal$DisplayListenerDelegate",
                         "handleMessage",
                         "DisplayManagerGlobal.java",
                         736,
@@ -178,13 +178,13 @@ class TestConfigReceiver : BroadcastReceiver() {
     // thread when AudioManager's listener has already been cleared.
     private fun audioPortCrash(): NullPointerException =
         NullPointerException(
-            "Attempt to invoke interface method 'void android.media.AudioManager\$OnAudioPortUpdateListener" +
+            $$"Attempt to invoke interface method 'void android.media.AudioManager$OnAudioPortUpdateListener" +
                 ".onAudioPatchListUpdate(android.media.AudioPatch[])' on a null object reference",
         ).apply {
             stackTrace =
                 arrayOf(
                     StackTraceElement(
-                        "android.media.AudioPortEventHandler\$1",
+	                    $$"android.media.AudioPortEventHandler$1",
                         "handleMessage",
                         "AudioPortEventHandler.java",
                         122,

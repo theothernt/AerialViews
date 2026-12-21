@@ -16,7 +16,7 @@ internal fun classifyAdbFailure(error: Throwable): AdbAccessResult {
     // The library wraps socket failures in a bare IOException, so the type that actually explains
     // the problem is usually a cause, not the top exception.
     val causes =
-        generateSequence<Throwable>(error) { it.cause }
+        generateSequence(error) { it.cause }
             .take(MAX_CAUSE_DEPTH)
             .toList()
 

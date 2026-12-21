@@ -13,6 +13,7 @@ import com.neilturner.aerialviews.models.prefs.GeneralPrefs
 import com.neilturner.aerialviews.ui.helpers.DateHelper
 import com.neilturner.aerialviews.ui.overlays.compose.components.OverlayText
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The date overlay. Polled per second so a date change lands at midnight. */
 @Composable
@@ -25,7 +26,7 @@ fun DateOverlay(
 
     LaunchedEffect(context) {
         while (true) {
-            delay(DATE_POLL_MILLIS)
+            delay(DATE_POLL_MILLIS.milliseconds)
             text = dateText(context)
         }
     }

@@ -370,7 +370,7 @@ class MigrationHelper(
             }
 
             var found = false
-            speedMapping.forEach { (oldSpeed, newSpeed) ->
+            speedMapping.forEach { [oldSpeed, newSpeed] ->
                 if (speed == oldSpeed) {
                     prefs.edit { putString("playback_speed", newSpeed) }
                     found = true

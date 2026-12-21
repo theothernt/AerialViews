@@ -1,7 +1,5 @@
 package com.neilturner.aerialviews.data.screensaver.adb
 
-import io.github.muntashirakon.adb.AdbStream
-
 fun interface AdbShellClient {
     /**
      * Runs [command] in a shell on the device and returns its combined output.

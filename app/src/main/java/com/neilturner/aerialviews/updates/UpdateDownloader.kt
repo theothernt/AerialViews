@@ -14,7 +14,6 @@ import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import kotlin.coroutines.coroutineContext
 
 class UpdateDownloader(
     private val client: OkHttpClient = defaultClient(),

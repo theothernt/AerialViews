@@ -120,7 +120,7 @@ enum class BlackOutSource {
 
 class ScreenController(
     val context: Context,
-    private val random: Random = Random.Default,
+    random: Random = Random.Default,
 ) : OnVideoPlayerEventListener,
     OnImagePlayerEventListener {
     private val mainScope = CoroutineScope(Dispatchers.Main)

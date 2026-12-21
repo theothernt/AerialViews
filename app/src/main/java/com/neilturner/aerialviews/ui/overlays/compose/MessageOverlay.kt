@@ -13,6 +13,7 @@ import com.neilturner.aerialviews.models.prefs.GeneralPrefs
 import com.neilturner.aerialviews.ui.overlays.compose.components.OverlayText
 import com.neilturner.aerialviews.ui.overlays.state.MessageOverlayState
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 internal const val MESSAGE_FADE_MILLIS = 300
 private const val DEFAULT_MESSAGE_SIZE = 18
@@ -44,7 +45,7 @@ fun MessageOverlay(
     LaunchedEffect(state) {
         val duration = state?.duration ?: 0
         if (!state?.text.isNullOrBlank() && duration > 0) {
-            delay(duration * 1_000L)
+            delay((duration * 1_000L).milliseconds)
             text = ""
         }
     }

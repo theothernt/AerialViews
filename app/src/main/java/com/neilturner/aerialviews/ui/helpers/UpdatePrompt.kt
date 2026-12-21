@@ -11,6 +11,7 @@ import com.neilturner.aerialviews.updates.UpdateController
 import com.neilturner.aerialviews.updates.UpdateFeature
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -119,7 +120,7 @@ object UpdatePrompt {
             return
         }
 
-        val job = coroutineContext.job
+        val job = currentCoroutineContext().job
         val dialog =
             withContext(Dispatchers.Main) {
                 DialogHelper.progressDialog(context, context.getString(R.string.update_downloading)).apply {

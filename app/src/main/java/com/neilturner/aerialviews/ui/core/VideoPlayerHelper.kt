@@ -405,7 +405,7 @@ object VideoPlayerHelper {
         return Pair(segmentStart, segmentEnd)
     }
 
-    private fun getWebDavValidateSslFromUri(uri: android.net.Uri): Boolean {
+    private fun getWebDavValidateSslFromUri(uri: Uri): Boolean {
         val host = uri.host?.lowercase() ?: return true
         val port = if (uri.port == -1) null else uri.port
 

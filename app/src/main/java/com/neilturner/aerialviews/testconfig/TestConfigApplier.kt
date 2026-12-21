@@ -6,8 +6,6 @@ import com.neilturner.aerialviews.models.enums.ButtonType
 import com.neilturner.aerialviews.models.enums.ImmichAuthType
 import com.neilturner.aerialviews.models.enums.ImmichImageType
 import com.neilturner.aerialviews.models.enums.ImmichVideoType
-import com.neilturner.aerialviews.models.enums.NCMemoriesImageType
-import com.neilturner.aerialviews.models.enums.NCMemoriesVideoType
 import com.neilturner.aerialviews.models.enums.OverlayType
 import com.neilturner.aerialviews.models.enums.PhotoScale
 import com.neilturner.aerialviews.models.enums.SchemeType

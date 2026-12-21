@@ -13,6 +13,7 @@ import com.neilturner.aerialviews.ui.overlays.utils.CountdownTimeParser
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Countdown to a time from the preferences. Ticking stops at zero, leaving the "time is up"
@@ -61,7 +62,7 @@ fun CountdownOverlay(
                 }
 
                 value = formatCountdown(resources, remaining, label)
-                delay(COUNTDOWN_TICK_MILLIS)
+                delay(COUNTDOWN_TICK_MILLIS.milliseconds)
             }
         }
 

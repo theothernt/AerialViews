@@ -9,15 +9,15 @@ private const val LAUNCH_SOURCE_FRAME = "com.android.server.wm.ActivityTaskSuper
 private const val PAUSE_FRAME = "android.app.servertransaction.PauseActivityItem.postExecute"
 private const val MAX_CAUSE_DEPTH = 10
 
-private const val AUDIO_PORT_FRAME_CLASS_PREFIX = "android.media.AudioPortEventHandler\$"
+private const val AUDIO_PORT_FRAME_CLASS_PREFIX = $$"android.media.AudioPortEventHandler$"
 private const val AUDIO_PORT_FRAME_METHOD = "handleMessage"
-private const val AUDIO_PORT_LISTENER = "android.media.AudioManager\$OnAudioPortUpdateListener"
+private const val AUDIO_PORT_LISTENER = $$"android.media.AudioManager$OnAudioPortUpdateListener"
 
 private const val GMS_UNSAFE_INTENT_METHOD = "permitUnsafeIntentLaunch"
-private const val GMS_UNSAFE_INTENT_CLASS = "StrictMode\$VmPolicy\$Builder"
+private const val GMS_UNSAFE_INTENT_CLASS = $$"StrictMode$VmPolicy$Builder"
 private const val GMS_FRAME_CLASS_PREFIX = "com.google.android.gms."
 
-private const val MEDIA_CODEC_DISPLAY_FRAME_CLASS_PREFIX = "android.media.MediaCodec\$"
+private const val MEDIA_CODEC_DISPLAY_FRAME_CLASS_PREFIX = $$"android.media.MediaCodec$"
 private const val MEDIA_CODEC_DISPLAY_FRAME_METHOD = "onDisplayChanged"
 private const val DISPLAY_INFO_GET_MODE = "DisplayInfo.getMode()"
 
@@ -28,7 +28,8 @@ private const val GMS_MEASUREMENT_FRAME_CLASS_PREFIX = "com.google.android.gms.i
 
 private const val TOKEN_MUST_NOT_BE_NULL = "token must not be null"
 private const val INPUT_METHOD_MANAGER_CLASS = "android.view.inputmethod.InputMethodManager"
-private const val INPUT_METHOD_MANAGER_PROXY_CLASS_PREFIX = "com.android.internal.view.IInputMethodManager\$"
+private const val INPUT_METHOD_MANAGER_PROXY_CLASS_PREFIX =
+	$$"com.android.internal.view.IInputMethodManager$"
 private const val HANDLE_INPUT_SOURCE_CHANGE_METHOD = "handleInputSourceChange"
 private const val CALLED_WITH_VALID_TOKEN_FRAME = "calledWithValidTokenLocked"
 private const val BEYONDER_IME_FRAME = "switchToBeyonderIme"

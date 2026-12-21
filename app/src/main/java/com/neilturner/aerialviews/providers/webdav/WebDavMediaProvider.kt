@@ -14,7 +14,6 @@ import com.neilturner.aerialviews.providers.ProviderFetchResult
 import com.neilturner.aerialviews.utils.aerialMediaTypeFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import timber.log.Timber
 import java.net.URLEncoder
 
@@ -48,7 +47,7 @@ internal class WebDavMediaProvider(
                     }
                 } catch (ex: Exception) {
                     Timber.e(ex, "WebDavMediaProvider: failed to create WebDAV client for music")
-                    return@withContext emptyList<MusicTrack>()
+                    return@withContext emptyList()
                 }
 
             val endpoint =
@@ -56,7 +55,7 @@ internal class WebDavMediaProvider(
                     buildWebDavEndpoint(prefs.scheme, prefs.hostName, prefs.pathName)
                 } catch (ex: IllegalArgumentException) {
                     Timber.e(ex, "WebDavMediaProvider: failed to build endpoint for music")
-                    return@withContext emptyList<MusicTrack>()
+                    return@withContext emptyList()
                 }
 
             val baseUrl = endpoint.baseUrl

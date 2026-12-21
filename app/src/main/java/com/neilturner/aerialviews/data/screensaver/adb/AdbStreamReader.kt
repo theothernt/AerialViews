@@ -3,6 +3,7 @@ package com.neilturner.aerialviews.data.screensaver.adb
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.delay
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Reads an ADB `shell:` stream until it goes quiet or closes.
@@ -51,7 +52,7 @@ internal suspend fun AdbStream.readUntilQuiet(
             }
 
             else -> {
-                delay(pollIntervalMillis)
+                delay(pollIntervalMillis.milliseconds)
             }
         }
     }

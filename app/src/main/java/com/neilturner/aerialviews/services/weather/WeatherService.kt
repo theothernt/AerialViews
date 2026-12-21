@@ -451,7 +451,7 @@ class WeatherService(
                 Instant.ofEpochSecond(item.dt).atOffset(zoneOffset).toLocalDate()
             }.filterKeys { !it.isBefore(today) }
             .toSortedMap()
-            .map { (date, dayItems) ->
+            .map { [date, dayItems] ->
                 val tempHigh = dayItems.maxOf { it.main.tempMax }.roundToInt()
                 val tempLow = dayItems.minOf { it.main.tempMin }.roundToInt()
 

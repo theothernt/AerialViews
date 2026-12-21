@@ -62,7 +62,7 @@ object KtorServer {
     private val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineName("KtorServer"))
 
     private val lifecycle =
-        KtorServerLifecycle<EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>>(
+        KtorServerLifecycle(
             scope = serverScope,
             portProvider = { resolveServerPort(GeneralPrefs.messageApiPort, DEFAULT_PORT) },
             buildServer = ::buildServer,

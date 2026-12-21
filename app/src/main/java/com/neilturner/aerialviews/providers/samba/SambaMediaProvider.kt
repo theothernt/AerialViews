@@ -89,7 +89,7 @@ class SambaMediaProvider(
                     SambaHelper.parseShareAndPathName(prefs.shareName.toUri())
                 } catch (ex: Exception) {
                     Timber.e(ex, "SambaMediaProvider: failed to parse share name for music")
-                    return@withContext emptyList<MusicTrack>()
+                    return@withContext emptyList()
                 }
 
             val (shareName, path) = shareNameAndPath

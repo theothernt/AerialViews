@@ -8,6 +8,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import timber.log.Timber
+import kotlin.time.Duration.Companion.milliseconds
 
 class LibAdbShellClient(
     private val identity: AdbIdentity,
@@ -25,7 +26,7 @@ class LibAdbShellClient(
 
         return try {
             withContext(ioDispatcher) {
-                withTimeout(COMMAND_TIMEOUT_MILLIS) { runStream(command) }
+                withTimeout(COMMAND_TIMEOUT_MILLIS.milliseconds) { runStream(command) }
             }
         } catch (error: TimeoutCancellationException) {
             // A deadline is a failure of this command, not a cancellation of whoever asked for it,

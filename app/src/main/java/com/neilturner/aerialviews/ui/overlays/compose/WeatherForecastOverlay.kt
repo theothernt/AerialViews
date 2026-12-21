@@ -31,7 +31,6 @@ import com.neilturner.aerialviews.ui.helpers.FontHelper
 import com.neilturner.aerialviews.ui.overlays.compose.components.OverlayIcon
 import com.neilturner.aerialviews.ui.overlays.compose.components.OverlayText
 import com.neilturner.aerialviews.ui.overlays.compose.components.overlayColour
-import com.neilturner.aerialviews.ui.overlays.compose.components.overlayTextStyle
 import com.neilturner.aerialviews.ui.overlays.state.ForecastOverlayState
 
 private val cellSpacing = 24.dp

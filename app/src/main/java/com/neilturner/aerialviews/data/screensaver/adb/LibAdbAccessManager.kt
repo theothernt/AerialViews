@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.milliseconds
 
 class LibAdbAccessManager(
     private val identity: AdbIdentity,
@@ -32,7 +33,7 @@ class LibAdbAccessManager(
         mutex
             .withLock {
                 withContext(ioDispatcher) {
-                    withTimeout(timeoutMillis) {
+                    withTimeout(timeoutMillis.milliseconds) {
                         try {
                             connect()
                             verifyShellAccess()
