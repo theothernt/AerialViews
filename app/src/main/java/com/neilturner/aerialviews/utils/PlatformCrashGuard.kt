@@ -26,6 +26,13 @@ private const val GOOGLE_CERTIFICATES_NOT_ALLOWED = "not allowed"
 private const val GOOGLE_CERTIFICATES_PKG = "pkg=com.neilturner.aerialviews"
 private const val GMS_MEASUREMENT_FRAME_CLASS_PREFIX = "com.google.android.gms.internal.measurement."
 
+private const val TOKEN_MUST_NOT_BE_NULL = "token must not be null"
+private const val INPUT_METHOD_MANAGER_CLASS = "android.view.inputmethod.InputMethodManager"
+private const val INPUT_METHOD_MANAGER_PROXY_CLASS_PREFIX = "com.android.internal.view.IInputMethodManager\$"
+private const val HANDLE_INPUT_SOURCE_CHANGE_METHOD = "handleInputSourceChange"
+private const val CALLED_WITH_VALID_TOKEN_FRAME = "calledWithValidTokenLocked"
+private const val BEYONDER_IME_FRAME = "switchToBeyonderIme"
+
 // system_server calls setWorkSource() on its "*launch*" wake lock without checking that it is held,
 // and never acquires that lock when an activity pauses because the screen is turning off. When such
 // a pause still resumes a next activity - what happens when the screensaver hands over to an
@@ -122,6 +129,31 @@ internal fun isGmsCertificateRejectedBug(throwable: Throwable): Boolean {
     return throwable.stackTrace.any { frame -> frame.className.startsWith(GMS_MEASUREMENT_FRAME_CLASS_PREFIX) }
 }
 
+// While input is being delivered on the main thread, the framework asks the input method service
+// to react to the input source changing. On Shield firmware that server-side handling switches to
+// the vendor Beyonder IME and calls setInputMethod with the client's token, which is null here, so
+// calledWithValidTokenLocked throws "token must not be null" back into the client and the
+// exception unwinds the main looper. The app never touches InputMethodManager itself, and that
+// input event is lost either way, so staying alive loses nothing. Note this is a different crash
+// from DreamService's own "token must not be null": the frames below pin it to the IME path.
+internal fun isInputMethodTokenBug(throwable: Throwable): Boolean {
+    if (throwable !is IllegalArgumentException) return false
+    if (throwable.message?.startsWith(TOKEN_MUST_NOT_BE_NULL) != true) return false
+    val hasInputMethodFrame =
+        throwable.stackTrace.any { frame ->
+            frame.methodName == HANDLE_INPUT_SOURCE_CHANGE_METHOD &&
+                (
+                    frame.className == INPUT_METHOD_MANAGER_CLASS ||
+                        frame.className.startsWith(INPUT_METHOD_MANAGER_PROXY_CLASS_PREFIX)
+                )
+        }
+    if (!hasInputMethodFrame) return false
+
+    // The server frames arrive as the message of a RemoteException cause rather than as its stack.
+    val rendered = throwable.stackTraceToString()
+    return rendered.contains(CALLED_WITH_VALID_TOKEN_FRAME) || rendered.contains(BEYONDER_IME_FRAME)
+}
+
 // The handler the guard passes a crash it does not swallow to: whatever was installed after it,
 // normally Crashlytics, or the platform handler while the guard is still the outermost one.
 internal fun nextHandlerFor(
@@ -143,10 +175,12 @@ object PlatformCrashGuard {
         GMS_UNSAFE_INTENT,
         MEDIA_CODEC_DISPLAY_CHANGED,
         GMS_CERTIFICATE_REJECTED,
+        INPUT_METHOD_TOKEN,
     }
 
-    // The wake lock crash arrives after ActivityThread.main() has already unwound and taking the
-    // looper over is a big step, so it is only swallowed a few times. The audio port crash is
+    // The wake lock and input method token crashes arrive after ActivityThread.main() has already
+    // unwound and taking the looper over is a big step, so they are only swallowed a few times.
+    // The audio port crash is
     // swallowed every time with no cap: each one ends the framework's audio port handler thread, so
     // it cannot repeat in a loop, and a teardown really can produce two of them milliseconds apart
     // (the video player and then the music player both drop their audio device callback). The
@@ -158,6 +192,7 @@ object PlatformCrashGuard {
     private const val MAX_WAKE_LOCK_SWALLOWED = 5
     private const val MAX_GMS_UNSAFE_INTENT_SWALLOWED = 5
     private const val MAX_GMS_CERTIFICATE_SWALLOWED = 5
+    private const val MAX_INPUT_METHOD_TOKEN_SWALLOWED = 5
 
     private val handler = Thread.UncaughtExceptionHandler { thread, throwable -> onUncaught(thread, throwable) }
 
@@ -181,6 +216,7 @@ object PlatformCrashGuard {
     private var wakeLockSwallowed = 0
     private var gmsUnsafeIntentSwallowed = 0
     private var gmsCertificateSwallowed = 0
+    private var inputMethodTokenSwallowed = 0
 
     // Describes the handler chain, for the runtime test harness and bug reports.
     internal fun chainDescription(): String {
@@ -233,8 +269,7 @@ object PlatformCrashGuard {
                 delegate(thread, throwable)
                 return
             }
-            // The audio port and MediaCodec display crashes are thrown on framework handler
-            // threads, which just end.
+            // The non-main-thread crashes are thrown on framework handler threads, which just end.
             if (thread === Looper.getMainLooper().thread) {
                 // Taking the looper over is a new dispatch, not a nested delivery of this crash.
                 handling.remove()
@@ -294,6 +329,15 @@ object PlatformCrashGuard {
                     MAX_GMS_CERTIFICATE_SWALLOWED,
                 )
             }
+
+            PlatformBug.INPUT_METHOD_TOKEN -> {
+                Timber.e(
+                    throwable,
+                    "Ignoring platform input method token crash (%d of %d), that input event is dropped",
+                    inputMethodTokenSwallowed,
+                    MAX_INPUT_METHOD_TOKEN_SWALLOWED,
+                )
+            }
         }
         report(throwable)
         return true
@@ -306,6 +350,7 @@ object PlatformCrashGuard {
             isGmsUnsafeIntentBug(throwable) -> PlatformBug.GMS_UNSAFE_INTENT
             isMediaCodecDisplayChangedBug(throwable) -> PlatformBug.MEDIA_CODEC_DISPLAY_CHANGED
             isGmsCertificateRejectedBug(throwable) -> PlatformBug.GMS_CERTIFICATE_REJECTED
+            isInputMethodTokenBug(throwable) -> PlatformBug.INPUT_METHOD_TOKEN
             else -> null
         }
 
@@ -342,6 +387,17 @@ object PlatformCrashGuard {
                     false
                 } else {
                     gmsCertificateSwallowed++
+                    true
+                }
+            }
+
+            PlatformBug.INPUT_METHOD_TOKEN -> {
+                if (thread !== Looper.getMainLooper().thread ||
+                    inputMethodTokenSwallowed >= MAX_INPUT_METHOD_TOKEN_SWALLOWED
+                ) {
+                    false
+                } else {
+                    inputMethodTokenSwallowed++
                     true
                 }
             }

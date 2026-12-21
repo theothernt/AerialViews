@@ -498,4 +498,111 @@ class PlatformCrashGuardTest {
 
         assertFalse(isGmsCertificateRejectedBug(crash))
     }
+
+    private val inputMethodRemoteStack =
+        "Remote stack trace:\n" +
+            "\tat com.android.server.inputmethod.InputMethodManagerService." +
+            "calledWithValidTokenLocked(InputMethodManagerService.java:1955)\n" +
+            "\tat com.android.server.inputmethod.InputMethodManagerService." +
+            "setInputMethod(InputMethodManagerService.java:3820)\n" +
+            "\tat com.android.server.inputmethod.InputMethodManagerService." +
+            "switchToBeyonderIme(InputMethodManagerService.java:3788)\n" +
+            "\tat com.android.server.inputmethod.InputMethodManagerService." +
+            "handleInputSourceChange(InputMethodManagerService.java:3750)"
+
+    private val inputMethodFrames =
+        arrayOf(
+            StackTraceElement(
+                "com.android.internal.view.IInputMethodManager\$Stub\$Proxy",
+                "handleInputSourceChange",
+                "IInputMethodManager.java",
+                1024,
+            ),
+            StackTraceElement(
+                "android.view.inputmethod.InputMethodManager",
+                "handleInputSourceChange",
+                "InputMethodManager.java",
+                2439,
+            ),
+            StackTraceElement(
+                "android.view.ViewRootImpl",
+                "deliverInputEvent",
+                "ViewRootImpl.java",
+                8347,
+            ),
+            StackTraceElement("android.os.Looper", "loop", "Looper.java", 183),
+            StackTraceElement("android.app.ActivityThread", "main", "ActivityThread.java", 7668),
+        )
+
+    private fun inputMethodTokenCrash(
+        message: String = "token must not be null",
+        frames: Array<StackTraceElement> = inputMethodFrames,
+        cause: Throwable? = RuntimeException(inputMethodRemoteStack),
+    ): IllegalArgumentException {
+        val crash = IllegalArgumentException(message)
+        crash.stackTrace = frames
+        cause?.let { crash.initCause(it) }
+        return crash
+    }
+
+    @Test
+    fun `matches the input method token crash from a Shield`() {
+        assertTrue(isInputMethodTokenBug(inputMethodTokenCrash()))
+    }
+
+    @Test
+    fun `matches when only the remote stack names the token check`() {
+        val frames =
+            arrayOf(
+                StackTraceElement(
+                    "android.view.inputmethod.InputMethodManager",
+                    "handleInputSourceChange",
+                    "InputMethodManager.java",
+                    2439,
+                ),
+            )
+
+        assertTrue(isInputMethodTokenBug(inputMethodTokenCrash(frames = frames)))
+    }
+
+    @Test
+    fun `ignores a token failure from DreamService wakeUp`() {
+        // Same message, different bug: DreamService.wakeUp() outside the IME path.
+        val frames =
+            arrayOf(
+                StackTraceElement(
+                    "android.service.dreams.DreamService",
+                    "wakeUp",
+                    "DreamService.java",
+                    100,
+                ),
+                StackTraceElement(
+                    "com.neilturner.aerialviews.ui.screensaver.DreamActivity",
+                    "altWakeUp",
+                    "DreamActivity.kt",
+                    178,
+                ),
+            )
+
+        assertFalse(isInputMethodTokenBug(inputMethodTokenCrash(frames = frames, cause = null)))
+    }
+
+    @Test
+    fun `ignores an input method token failure without the server stack`() {
+        assertFalse(isInputMethodTokenBug(inputMethodTokenCrash(cause = null)))
+    }
+
+    @Test
+    fun `ignores another message from handleInputSourceChange`() {
+        assertFalse(isInputMethodTokenBug(inputMethodTokenCrash(message = "token mismatch")))
+    }
+
+    @Test
+    fun `ignores another kind of exception with the token message`() {
+        val crash = NullPointerException("token must not be null")
+        crash.stackTrace = inputMethodFrames
+        crash.initCause(RuntimeException(inputMethodRemoteStack))
+
+        assertFalse(isInputMethodTokenBug(crash))
+    }
 }
