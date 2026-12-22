@@ -46,6 +46,12 @@ data class GeneralConfig(
     val photoScalePortrait: String? = null,
     /** `CENTER_CROP` or `FIT_CENTER`, the same values as the photo scaling settings. */
     val photoScaleLandscape: String? = null,
+    /** `SCALE_TO_FIT` or `SCALE_TO_FIT_WITH_CROPPING`, the same values as the video scaling setting. */
+    val videoScale: String? = null,
+    /** Portrait video rotation fix in degrees, for example `"0"`, `"90"` or `"270"`. */
+    val portraitVideoRotationDegrees: String? = null,
+    /** Use GPU rendering for quarter-turn rotated portrait videos. */
+    val fixSidewaysPortraitVideos: Boolean? = null,
     /** Overlay metadata settings, for testing overlay changes without touching the device UI. */
     val overlay: OverlayConfig? = null,
 )

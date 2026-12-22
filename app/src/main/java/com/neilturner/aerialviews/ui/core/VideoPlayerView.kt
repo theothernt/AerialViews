@@ -3,6 +3,10 @@ package com.neilturner.aerialviews.ui.core
 import android.content.Context
 import android.os.SystemClock
 import android.util.AttributeSet
+import android.view.SurfaceView
+import android.view.TextureView
+import android.view.View
+import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -47,6 +51,9 @@ class VideoPlayerView
     ) : PlayerView(context.applicationContext, attrs, defStyleAttr),
         Player.Listener {
         private val exoPlayer: ExoPlayer
+        private val surfaceView = SurfaceView(context.applicationContext)
+        private val textureView = TextureView(context.applicationContext)
+        private var usingTextureSurface = false
         private var state = VideoState()
 
         private var listener: OnVideoPlayerEventListener? = null
@@ -95,6 +102,24 @@ class VideoPlayerView
             controllerAutoShow = false
             useController = false
             resizeMode = VideoPlayerHelper.getResizeMode(GeneralPrefs.videoScale)
+
+            // The layout uses surface_type="none", so the surfaces are owned here:
+            // SurfaceView for ordinary video, TextureView for quarter-turn rotated
+            // video whose buffer transform some hardware composers mishandle. They
+            // live in PlayerView's exo_content_frame, which is the
+            // AspectRatioFrameLayout that pillarboxes the video.
+            val contentFrame =
+                findViewById<ViewGroup>(androidx.media3.ui.R.id.exo_content_frame) ?: this
+            contentFrame.addView(
+                surfaceView,
+                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+            )
+            contentFrame.addView(
+                textureView,
+                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+            )
+            textureView.visibility = View.GONE
+            exoPlayer.setVideoSurfaceView(surfaceView)
         }
 
         fun release() {
@@ -133,6 +158,7 @@ class VideoPlayerView
             separateAudioFailed = false
             cancelVolumeFade()
             resetRotation()
+            applySurfaceForRotation(null)
 
             if (GeneralPrefs.philipsDolbyVisionFix) {
                 PhilipsMediaCodecAdapterFactory.mediaUrl = media.uri.toString()
@@ -142,7 +168,12 @@ class VideoPlayerView
         }
 
         private fun prepareMediaSource(media: AerialMedia) {
-            VideoPlayerHelper.setupMediaSource(context, exoPlayer, media, includeSeparateAudio = !separateAudioFailed)
+            VideoPlayerHelper.setupMediaSource(
+                context,
+                exoPlayer,
+                media,
+                includeSeparateAudio = !separateAudioFailed,
+            )
             applyMuteState()
 
             // Disable subtitles/text tracks by default
@@ -445,6 +476,7 @@ class VideoPlayerView
             videoH: Int,
         ) {
             val formatRotation = exoPlayer.videoFormat?.rotationDegrees
+            applySurfaceForRotation(formatRotation)
             val fix =
                 PortraitVideoOrientation.resolve(
                     videoWidth = videoW,
@@ -477,6 +509,32 @@ class VideoPlayerView
             rotation = 0f
             scaleX = 1f
             scaleY = 1f
+        }
+
+        /**
+         * Quarter-turn rotated video arrives with a rotate-90/270 buffer transform,
+         * which some hardware composers mishandle on their overlay planes: the TV
+         * shows the picture sideways and stretched while screenshots, which are
+         * GPU composed, look correct. A TextureView surface is GPU composed and
+         * Media3 applies the rotation itself, so rotated videos use it while
+         * everything else stays on the cheaper SurfaceView path.
+         */
+        private fun applySurfaceForRotation(formatRotation: Int?) {
+            val wantTexture =
+                GeneralPrefs.fixSidewaysPortraitVideos && (formatRotation == 90 || formatRotation == 270)
+            if (wantTexture == usingTextureSurface) return
+            usingTextureSurface = wantTexture
+            if (wantTexture) {
+                Timber.i("Using TextureView surface for rotated video (rotation=$formatRotation)")
+                textureView.visibility = View.VISIBLE
+                surfaceView.visibility = View.GONE
+                exoPlayer.setVideoTextureView(textureView)
+            } else {
+                Timber.i("Using SurfaceView surface")
+                surfaceView.visibility = View.VISIBLE
+                textureView.visibility = View.GONE
+                exoPlayer.setVideoSurfaceView(surfaceView)
+            }
         }
 
         private fun emitTrackMetadata() {

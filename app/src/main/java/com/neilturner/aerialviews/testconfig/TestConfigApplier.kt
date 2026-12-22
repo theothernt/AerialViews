@@ -12,6 +12,7 @@ import com.neilturner.aerialviews.models.enums.SchemeType
 import com.neilturner.aerialviews.models.enums.SearchType
 import com.neilturner.aerialviews.models.enums.SlotType
 import com.neilturner.aerialviews.models.enums.VideoQuality
+import com.neilturner.aerialviews.models.enums.VideoScale
 import com.neilturner.aerialviews.models.prefs.AmazonVideoPrefs
 import com.neilturner.aerialviews.models.prefs.AppleVideoPrefs
 import com.neilturner.aerialviews.models.prefs.Comm1VideoPrefs
@@ -111,6 +112,15 @@ object TestConfigApplier {
         }
         general.photoScaleLandscape?.let { value ->
             enumOrNull<PhotoScale>(value)?.let { GeneralPrefs.photoScaleLandscape = it }
+        }
+        general.videoScale?.let { value ->
+            enumOrNull<VideoScale>(value)?.let { GeneralPrefs.videoScale = it }
+        }
+        general.portraitVideoRotationDegrees?.let { value ->
+            GeneralPrefs.portraitVideoRotationDegrees = value
+        }
+        general.fixSidewaysPortraitVideos?.let { value ->
+            GeneralPrefs.fixSidewaysPortraitVideos = value
         }
         applyOverlay(general.overlay)
     }

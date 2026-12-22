@@ -305,6 +305,7 @@ object GeneralPrefs : KotprefModel() {
     var alwaysProvideAudioTrack by booleanPref(false, "always_provide_audio_track")
     var runAsActivity by booleanPref(false, "run_as_activity")
     var portraitVideoRotationDegrees by stringPref("0", "portrait_video_rotation_degrees")
+    var fixSidewaysPortraitVideos by booleanPref(true, "sideways_portrait_video_fix")
 
     // Tunneling needs a video and an audio track selected together, so there is no point
     // merging in a silent track if muting then disables it again

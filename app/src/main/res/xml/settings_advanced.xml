@@ -67,6 +67,12 @@
                     app:useSimpleSummaryProvider="true" />
 
                 <CheckBoxPreference
+                    app:defaultValue="true"
+                    app:key="sideways_portrait_video_fix"
+                    app:summary="@string/advanced_sideways_portrait_fix_summary"
+                    app:title="@string/advanced_sideways_portrait_fix_title" />
+
+                <CheckBoxPreference
                     app:defaultValue="false"
                     app:key="always_provide_audio_track"
                     app:summary="@string/advanced_always_provide_audio_track_summary"
