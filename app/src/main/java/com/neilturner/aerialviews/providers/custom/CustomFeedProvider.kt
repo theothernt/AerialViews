@@ -78,13 +78,13 @@ class CustomFeedProvider(
                 Timber.d("Processing URL: $url")
 
                 // Check if this is an RTSP stream
-                if (url.startsWith("rtsp://", ignoreCase = true)) {
+                if (CustomFeedUrls.isRtsp(url)) {
                     processRtspStream(url)
                     continue
                 }
 
                 // Check if this is an HLS stream
-                if (url.endsWith(".m3u8", ignoreCase = true) || url.contains(".m3u8?", ignoreCase = true)) {
+                if (CustomFeedUrls.isHls(url)) {
                     processHlsStream(url)
                     continue
                 }
@@ -217,14 +217,14 @@ class CustomFeedProvider(
                 Timber.d("Testing URL: $url")
 
                 // Check if this is an RTSP stream
-                if (url.startsWith("rtsp://", ignoreCase = true)) {
+                if (CustomFeedUrls.isRtsp(url)) {
                     validRtspUrls.add(url)
                     Timber.i("Valid RTSP stream: $url")
                     continue
                 }
 
                 // Check if this is an HLS stream
-                if (url.endsWith(".m3u8", ignoreCase = true) || url.contains(".m3u8?", ignoreCase = true)) {
+                if (CustomFeedUrls.isHls(url)) {
                     validHlsUrls.add(url)
                     Timber.i("Valid HLS stream: $url")
                     continue
@@ -563,7 +563,8 @@ class CustomFeedProvider(
                         AerialMedia(
                             item.url.toUri(),
                             type = item.type,
-                            source = AerialMediaSource.CUSTOM,
+                            source = CustomFeedUrls.sourceFor(item.url),
+                            isLive = CustomFeedUrls.isLive(item.url),
                             metadata =
                                 AerialMediaMetadata(
                                     shortDescription = item.description,
