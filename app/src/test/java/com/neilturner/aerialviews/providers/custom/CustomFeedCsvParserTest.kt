@@ -108,6 +108,49 @@ class CustomFeedCsvParserTest {
     }
 
     @Test
+    fun `accepts every supported video extension with a query string`() {
+        val extensions = listOf(".mov", ".mp4", ".m4v", ".webm", ".mkv", ".ts", ".m3u8")
+
+        extensions.forEach { extension ->
+            val url = "https://example.com/video$extension?token=abc"
+            val result = CustomFeedCsvParser.parse("$url,Video")
+
+            assertEquals(1, result.size, "missing video row for $extension")
+            assertEquals(url, result.single().url, "url changed for $extension")
+            assertEquals(AerialMediaType.VIDEO, result.single().type, "wrong type for $extension")
+            assertEquals("Video", result.single().description, "description lost for $extension")
+        }
+    }
+
+    @Test
+    fun `accepts every supported image extension with a query string`() {
+        val extensions = listOf(".jpg", ".jpeg", ".gif", ".webp", ".heic", ".png", ".avif")
+
+        extensions.forEach { extension ->
+            val url = "https://example.com/photo$extension?token=abc"
+            val result = CustomFeedCsvParser.parse("$url,Photo")
+
+            assertEquals(1, result.size, "missing image row for $extension")
+            assertEquals(url, result.single().url, "url changed for $extension")
+            assertEquals(AerialMediaType.IMAGE, result.single().type, "wrong type for $extension")
+            assertEquals("Photo", result.single().description, "description lost for $extension")
+        }
+    }
+
+    @Test
+    fun `accepts uppercase video and image extensions`() {
+        val csv =
+            "https://example.com/video.MP4,Video\n" +
+                "https://example.com/photo.JPEG,Photo"
+
+        val result = CustomFeedCsvParser.parse(csv)
+
+        assertEquals(2, result.size)
+        assertEquals(AerialMediaType.VIDEO, result[0].type)
+        assertEquals(AerialMediaType.IMAGE, result[1].type)
+    }
+
+    @Test
     fun `ignores headers blank lines and unsupported media rows`() {
         val result =
             CustomFeedCsvParser.parse(
