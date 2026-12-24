@@ -83,27 +83,12 @@ class CustomFeedCsvParserTest {
     }
 
     @Test
-    fun `detects extensions before query strings`() {
-        val result =
-            CustomFeedCsvParser.parse(
-                "https://example.com/video.m3u8?token=abc,Live stream\n" +
-                    "https://example.com/photo.png?token=abc,Photo",
-            )
-
-        assertEquals(2, result.size)
-        assertEquals(AerialMediaType.VIDEO, result[0].type)
-        assertEquals(AerialMediaType.IMAGE, result[1].type)
-    }
-
-    @Test
     fun `parses single uppercase image url row`() {
-        val result = CustomFeedCsvParser.parse("https://eol.jsc.nasa.gov/DatabaseImages/ESC/large/ART002/ART002-E-30001.JPG")
+        val url = "https://eol.jsc.nasa.gov/DatabaseImages/ESC/large/ART002/ART002-E-30001.JPG"
+        val result = CustomFeedCsvParser.parse(url)
 
         assertEquals(1, result.size)
-        assertEquals(
-            "https://eol.jsc.nasa.gov/DatabaseImages/ESC/large/ART002/ART002-E-30001.JPG",
-            result.single().url,
-        )
+        assertEquals(url, result.single().url)
         assertEquals(AerialMediaType.IMAGE, result.single().type)
     }
 

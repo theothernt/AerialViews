@@ -92,10 +92,11 @@ metadata slot from a config, so an overlay change can be tested without touching
 | `slot` | Slot to assign, for example `SLOT_TOP_LEFT2`. Use with `slotOverlay` |
 | `slotOverlay` | Overlay type for `slot`, for example `MESSAGE1` or `EMPTY` |
 
-The photo field names are `LOCATION`, `DATE_TAKEN`, `DESCRIPTION`, `ALBUM_NAME`, `FILENAME`,
-`FOLDER_FILENAME` and `FOLDER_ONLY`. Metadata #1 is shown by default, so a `metadataSlot` of `1`
-needs no other overlay setup. `combinePhotoFields` only affects photos; video overlays keep the
-first field behaviour.
+The video field names are `POI`, `DESC`, `TITLE`, `LOCATION`, `DATE_TAKEN`, `DESCRIPTION`,
+`ALBUM_NAME`, `FILENAME`, `FOLDER_FILENAME` and `FOLDER_ONLY`. The photo field names are
+`LOCATION`, `DATE_TAKEN`, `DESCRIPTION`, `ALBUM_NAME`, `FILENAME`, `FOLDER_FILENAME` and
+`FOLDER_ONLY`. Metadata #1 is shown by default, so a `metadataSlot` of `1` needs no other overlay
+setup. `combinePhotoFields` only affects photos; video overlays keep the first field behaviour.
 
 Immich serves thumbnails from a URL that ends in `thumbnail`, so `FILENAME` shows that word rather
 than the asset name. Pick other fields in an Immich config.

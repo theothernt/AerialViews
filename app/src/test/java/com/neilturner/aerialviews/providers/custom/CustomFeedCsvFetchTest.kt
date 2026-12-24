@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.chibatching.kotpref.Kotpref
 import com.neilturner.aerialviews.models.enums.AerialMediaSource
 import com.neilturner.aerialviews.models.enums.AerialMediaType
-import com.neilturner.aerialviews.models.enums.VideoQuality
 import com.neilturner.aerialviews.models.prefs.CustomFeedPrefs
 import com.neilturner.aerialviews.models.videos.AerialMedia
 import com.neilturner.aerialviews.providers.ProviderFetchResult
@@ -40,7 +39,6 @@ class CustomFeedCsvFetchTest {
         context = ApplicationProvider.getApplicationContext()
         Kotpref.init(context)
         CustomFeedPrefs.enabled = true
-        CustomFeedPrefs.quality = VideoQuality.VIDEO_1080_SDR
         server = MockWebServer()
         server.start()
         server.dispatcher =
