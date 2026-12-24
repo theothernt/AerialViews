@@ -123,13 +123,13 @@ class TestConfigReceiver : BroadcastReceiver() {
             stackTrace =
                 arrayOf(
                     StackTraceElement(
-	                    $$"android.media.MediaCodec$1",
+                        $$"android.media.MediaCodec$1",
                         "onDisplayChanged",
                         "MediaCodec.java",
                         2143,
                     ),
                     StackTraceElement(
-	                    $$"android.hardware.display.DisplayManagerGlobal$DisplayListenerDelegate",
+                        $$"android.hardware.display.DisplayManagerGlobal$DisplayListenerDelegate",
                         "handleMessage",
                         "DisplayManagerGlobal.java",
                         736,
@@ -184,7 +184,7 @@ class TestConfigReceiver : BroadcastReceiver() {
             stackTrace =
                 arrayOf(
                     StackTraceElement(
-	                    $$"android.media.AudioPortEventHandler$1",
+                        $$"android.media.AudioPortEventHandler$1",
                         "handleMessage",
                         "AudioPortEventHandler.java",
                         122,

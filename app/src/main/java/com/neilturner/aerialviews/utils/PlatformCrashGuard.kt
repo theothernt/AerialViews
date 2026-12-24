@@ -29,7 +29,7 @@ private const val GMS_MEASUREMENT_FRAME_CLASS_PREFIX = "com.google.android.gms.i
 private const val TOKEN_MUST_NOT_BE_NULL = "token must not be null"
 private const val INPUT_METHOD_MANAGER_CLASS = "android.view.inputmethod.InputMethodManager"
 private const val INPUT_METHOD_MANAGER_PROXY_CLASS_PREFIX =
-	$$"com.android.internal.view.IInputMethodManager$"
+    $$"com.android.internal.view.IInputMethodManager$"
 private const val HANDLE_INPUT_SOURCE_CHANGE_METHOD = "handleInputSourceChange"
 private const val CALLED_WITH_VALID_TOKEN_FRAME = "calledWithValidTokenLocked"
 private const val BEYONDER_IME_FRAME = "switchToBeyonderIme"
