@@ -29,9 +29,9 @@ android {
         applicationId = "com.neilturner.aerialviews"
         minSdk = 24 // Android v7
         targetSdk = 37
-        versionCode = 161
+        versionCode = 162
         versionName = "1.9.2"
-        betaVersion = "-beta2"
+        betaVersion = "-beta3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
