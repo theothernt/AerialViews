@@ -149,6 +149,7 @@ object TestConfigApplier {
             Timber.w("TestConfigApplier: metadata slot $slot is outside 1-4, overlay ignored")
             return
         }
+        overlay.videoFields?.let { fields -> setVideoFields(slot, fields) }
         overlay.photoFields?.let { fields -> setPhotoFields(slot, fields) }
         overlay.combinePhotoFields?.let { combine -> setCombinePhotoFields(slot, combine) }
     }
@@ -175,6 +176,18 @@ object TestConfigApplier {
             SlotType.SLOT_TOP_LEFT2 -> GeneralPrefs.slotTopLeft2 = type
             SlotType.SLOT_TOP_RIGHT1 -> GeneralPrefs.slotTopRight1 = type
             SlotType.SLOT_TOP_RIGHT2 -> GeneralPrefs.slotTopRight2 = type
+        }
+    }
+
+    private fun setVideoFields(
+        slot: Int,
+        fields: String,
+    ) {
+        when (slot) {
+            1 -> GeneralPrefs.overlayMetadata1Videos = fields
+            2 -> GeneralPrefs.overlayMetadata2Videos = fields
+            3 -> GeneralPrefs.overlayMetadata3Videos = fields
+            4 -> GeneralPrefs.overlayMetadata4Videos = fields
         }
     }
 

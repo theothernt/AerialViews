@@ -61,6 +61,8 @@ data class GeneralConfig(
 data class OverlayConfig(
     /** Metadata overlay slot to configure, 1 to 4. */
     val metadataSlot: Int = 1,
+    /** Comma separated video fields, for example `DESC` or `POI,LOCATION`. */
+    val videoFields: String? = null,
     /** Comma separated photo fields, for example `DESCRIPTION,LOCATION,DATE_TAKEN`. */
     val photoFields: String? = null,
     /** Show every photo field that has a value, joined by `·`, instead of only the first one. */

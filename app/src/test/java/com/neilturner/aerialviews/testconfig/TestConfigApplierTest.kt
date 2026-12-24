@@ -45,6 +45,7 @@ class TestConfigApplierTest {
         GeneralPrefs.messageApiEnabled = false
         GeneralPrefs.slotTopLeft2 = OverlayType.EMPTY
         GeneralPrefs.buttonRightPress = ButtonType.SKIP_NEXT
+        GeneralPrefs.overlayMetadata2Videos = "POI"
         LocalMediaPrefs.enabled = false
         LocalMediaPrefs.filterEnabled = false
         LocalMediaPrefs.filterFolder = ""
@@ -83,6 +84,7 @@ class TestConfigApplierTest {
                   "general": {
                     "overlay": {
                       "metadataSlot": 2,
+                      "videoFields": "DESC",
                       "photoFields": "ALBUM_NAME,DESCRIPTION",
                       "combinePhotoFields": true
                     }
@@ -93,6 +95,7 @@ class TestConfigApplierTest {
 
         runBlocking { TestConfigApplier.apply(context, config, partial = true) }
 
+        assertEquals("DESC", GeneralPrefs.overlayMetadata2Videos)
         assertEquals("ALBUM_NAME,DESCRIPTION", GeneralPrefs.overlayMetadata2Photos)
         assertEquals(true, GeneralPrefs.overlayMetadata2PhotosCombine)
     }

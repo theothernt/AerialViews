@@ -86,6 +86,7 @@ metadata slot from a config, so an overlay change can be tested without touching
 | Key | Pref |
 |---|---|
 | `metadataSlot` | Which metadata overlay slot to change, `1` to `4` (default `1`) |
+| `videoFields` | `GeneralPrefs.overlayMetadata<N>Videos`, comma separated, for example `DESC` or `POI,LOCATION` |
 | `photoFields` | `GeneralPrefs.overlayMetadata<N>Photos`, comma separated, for example `DESCRIPTION,LOCATION,DATE_TAKEN` |
 | `combinePhotoFields` | `GeneralPrefs.overlayMetadata<N>PhotosCombine`, shows every photo field that has a value joined by `·` instead of only the first one |
 | `slot` | Slot to assign, for example `SLOT_TOP_LEFT2`. Use with `slotOverlay` |
