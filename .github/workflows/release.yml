@@ -6,10 +6,9 @@ on:
       - "v[0-9]+.[0-9]+.[0-9]+"
 
 permissions:
-  contents: write
+  contents: read
 
 env:
-  VERSION: ''
   APK_PATH: app/build/outputs/apk/
   BUNDLE_PATH: app/build/outputs/bundle/
 
@@ -17,17 +16,12 @@ jobs:
   build:
     strategy:
       matrix:
-        flavor: [ github, googleplay, amazon ]
+        flavor: [ github, fdroid, googleplay, amazon ]
 
     name: Build APK
     runs-on: ubuntu-24.04
 
     steps:
-    - name: Save release version
-      run: |
-        VERSION=${{ github.ref_name }}
-        echo "VERSION=${VERSION:1}" >> $GITHUB_ENV
-
     - id: flavorString
       uses: ASzc/change-string-case-action@v8
       with:
@@ -51,46 +45,83 @@ jobs:
         path: app/keystore
 
     - name: Prepare signing properties
+      env:
+        KEYSTORE_FILE: ${{ secrets.KEYSTORE_FILE }}
+        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        RELEASE_SIGN_KEY_ALIAS: ${{ secrets.RELEASE_SIGN_KEY_ALIAS }}
+        RELEASE_SIGN_KEY_PASSWORD: ${{ secrets.RELEASE_SIGN_KEY_PASSWORD }}
       run: |
-        mkdir signing && touch signing/release.properties
-        echo "storeFile=${{ secrets.KEYSTORE_FILE }}" >> signing/release.properties
-        echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}" >> signing/release.properties
-        echo "keyAlias=${{ secrets.RELEASE_SIGN_KEY_ALIAS }}" >> signing/release.properties
-        echo "keyPassword=${{ secrets.RELEASE_SIGN_KEY_PASSWORD }}" >> signing/release.properties
-
-        touch signing/legacy.properties
-        echo "storeFile=${{ secrets.KEYSTORE_FILE }}" >> signing/legacy.properties
-        echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}" >> signing/legacy.properties
-        echo "keyAlias=${{ secrets.RELEASE_SIGN_KEY_ALIAS }}" >> signing/legacy.properties
-        echo "keyPassword=${{ secrets.RELEASE_SIGN_KEY_PASSWORD }}" >> signing/legacy.properties
+        mkdir -p signing
+        printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+          "$KEYSTORE_FILE" "$KEYSTORE_PASSWORD" "$RELEASE_SIGN_KEY_ALIAS" "$RELEASE_SIGN_KEY_PASSWORD" \
+          > signing/release.properties
+        cp signing/release.properties signing/legacy.properties
 
     - name: Run ${{ steps.flavorString.outputs.capitalized }} Build
-      if: matrix.flavor == 'github'
-      run: ./gradlew assemble${{ steps.flavorString.outputs.capitalized }}Release --stacktrace
+      if: matrix.flavor == 'github' || matrix.flavor == 'fdroid'
+      env:
+        FLAVOR_CAP: ${{ steps.flavorString.outputs.capitalized }}
+      run: ./gradlew ":app:assemble${FLAVOR_CAP}Release" --stacktrace
 
     - name: Run ${{ steps.flavorString.outputs.capitalized }} Build
-      if: matrix.flavor != 'github'
-      run: ./gradlew bundle${{ steps.flavorString.outputs.capitalized }}Release
+      if: matrix.flavor == 'googleplay' || matrix.flavor == 'amazon'
+      env:
+        FLAVOR_CAP: ${{ steps.flavorString.outputs.capitalized }}
+      run: ./gradlew ":app:bundle${FLAVOR_CAP}Release"
 
     - name: Upload ${{ steps.flavorString.outputs.capitalized }} Release APK
-      if: matrix.flavor == 'github'
+      if: matrix.flavor == 'github' || matrix.flavor == 'fdroid'
       uses: actions/upload-artifact@v7
       with:
         name: ${{ matrix.flavor }}-release.apk
         path: ${{ env.APK_PATH }}${{ matrix.flavor }}/release/app-${{ matrix.flavor }}-release.apk
 
     - name: Upload ${{ steps.flavorString.outputs.capitalized }} Bundle
-      if: matrix.flavor != 'github'
+      if: matrix.flavor == 'googleplay' || matrix.flavor == 'amazon'
       uses: actions/upload-artifact@v7
       with:
         name: ${{ matrix.flavor }}-release.aab
         path: ${{ env.BUNDLE_PATH }}${{ matrix.flavor }}Release/app-${{ matrix.flavor }}-release.aab
 
-    - name: Upload ${{ steps.flavorString.outputs.capitalized }} apk to GH release
-      if: matrix.flavor == 'github'
+  release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+    - name: Save release version
+      env:
+        REF_NAME: ${{ github.ref_name }}
+      run: echo "VERSION=${REF_NAME#v}" >> "$GITHUB_ENV"
+
+    - name: Download Github Release APK
+      uses: actions/download-artifact@v8
+      with:
+        name: github-release.apk
+        path: dist/github
+
+    - name: Download Fdroid Release APK
+      uses: actions/download-artifact@v8
+      with:
+        name: fdroid-release.apk
+        path: dist/fdroid
+
+    - name: Upload Github apk to GH release
       uses: svenstaro/upload-release-action@v2
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
         tag: ${{ github.ref }}
-        file: ${{ env.APK_PATH }}${{ matrix.flavor }}/release/app-${{ matrix.flavor }}-release.apk
+        file: dist/github/app-github-release.apk
         asset_name: aerial-views-${{ env.VERSION }}.apk
+        overwrite: true
+
+    - name: Upload Fdroid apk to GH release
+      uses: svenstaro/upload-release-action@v2
+      with:
+        repo_token: ${{ secrets.GITHUB_TOKEN }}
+        tag: ${{ github.ref }}
+        file: dist/fdroid/app-fdroid-release.apk
+        asset_name: aerial-views-fdroid-${{ env.VERSION }}.apk
+        overwrite: true
