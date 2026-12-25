@@ -374,7 +374,7 @@ class CustomFeedProvider(
 
                     if (errorMessages.isNotEmpty()) {
                         append("\n⚠️ Some URLs had issues (${errorMessages.size}):\n")
-                        errorMessages.forEach { [url, error] ->
+                        errorMessages.forEach { (url, error) ->
                             append("❌ $error\n   $url\n")
                         }
                     }
@@ -411,7 +411,7 @@ class CustomFeedProvider(
                     append("❌ No valid URLs found\n\n")
                     if (errorMessages.isNotEmpty()) {
                         append("Errors:\n")
-                        errorMessages.forEach { [url, error] ->
+                        errorMessages.forEach { (url, error) ->
                             append("❌ $error\n   $url\n\n")
                         }
                     }

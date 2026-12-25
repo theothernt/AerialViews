@@ -247,7 +247,7 @@ object PreferenceHelper {
             // (for example float_weather_location_lat for a preference the app reads as a
             // String) makes every later read of that key throw a ClassCastException. Remember
             // the types already stored so an import cannot change them.
-            val storedTypes = prefs.all.mapValues { [_, value] -> PrefType.fromValue(value) }
+            val storedTypes = prefs.all.mapValues { (_, value) -> PrefType.fromValue(value) }
 
             prefs.edit {
                 if (clearExisting) clear()

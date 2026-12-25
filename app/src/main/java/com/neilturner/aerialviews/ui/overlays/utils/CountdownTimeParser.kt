@@ -20,7 +20,7 @@ object CountdownTimeParser {
                 // HH:MM format
                 TIME_REGEX.matches(timeString) -> {
                     val matchResult = TIME_REGEX.find(timeString) ?: return null
-                    val [hourStr, minuteStr] = matchResult.destructured
+                    val (hourStr, minuteStr) = matchResult.destructured
 
                     val hour = hourStr.toInt()
                     val minute = minuteStr.toInt()
@@ -44,7 +44,7 @@ object CountdownTimeParser {
                 // YYYY-MM-DD HH:MM format
                 DATE_TIME_REGEX.matches(timeString) -> {
                     val matchResult = DATE_TIME_REGEX.find(timeString) ?: return null
-                    val [yearStr, monthStr, dayStr, hourStr, minuteStr] = matchResult.destructured
+                    val (yearStr, monthStr, dayStr, hourStr, minuteStr) = matchResult.destructured
 
                     val year = yearStr.toInt()
                     val month = monthStr.toInt()

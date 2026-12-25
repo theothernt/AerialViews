@@ -145,7 +145,10 @@ class CustomFeedEntriesFetchTest {
         assertTrue("a failed entries fetch returned media", media.isEmpty())
     }
 
-    private fun serveJson(path: String, body: String) {
+    private fun serveJson(
+        path: String,
+        body: String,
+    ) {
         responses[path] =
             MockResponse()
                 .setResponseCode(200)
