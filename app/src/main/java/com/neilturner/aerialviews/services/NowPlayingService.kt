@@ -24,6 +24,9 @@ import kotlin.time.Duration.Companion.milliseconds
 // Based on code from https://github.com/jathak/musicwidget/blob/master/app/src/main/java/xyz/jathak/musicwidget/NotificationListener.java
 class NowPlayingService(
     val context: Context,
+    // False when another source (Sonos) owns the now playing overlay: both post to the same bus,
+    // so a "nothing playing" event from here would wipe the Sonos track until it changes
+    private val postMusicEvents: Boolean = true,
 ) : MediaController.Callback(),
     MediaSessionManager.OnActiveSessionsChangedListener {
     private val notificationListener = ComponentName(context, NotificationService::class.java)
@@ -213,6 +216,10 @@ class NowPlayingService(
             return
         }
         lastMusicEvent = event
+        if (!postMusicEvents) {
+            Timber.i("Not posting music event, another source owns now playing ($reason): $event")
+            return
+        }
         Timber.i("Posting music event ($reason): $event")
         GlobalBus.post(event)
     }
@@ -277,6 +284,9 @@ data class MusicEvent(
     val artist: String = "",
     val song: String = "",
     val albumArt: Bitmap? = null,
+    // True when the source normally provides album art (e.g. Sonos), so the overlay shows a
+    // placeholder icon instead of nothing when the art could not be loaded
+    val showArtPlaceholder: Boolean = false,
 ) {
     val isPlaying: Boolean
         get() = artist.isNotBlank() || song.isNotBlank()

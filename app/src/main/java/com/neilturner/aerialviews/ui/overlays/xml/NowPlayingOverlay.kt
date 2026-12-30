@@ -22,8 +22,10 @@ import com.neilturner.aerialviews.models.enums.NowPlayingFormat
 import com.neilturner.aerialviews.models.enums.OverlayType
 import com.neilturner.aerialviews.models.prefs.GeneralPrefs
 import com.neilturner.aerialviews.services.MusicEvent
+import com.neilturner.aerialviews.ui.helpers.ColourHelper
 import com.neilturner.aerialviews.ui.helpers.FontHelper
 import com.neilturner.aerialviews.ui.helpers.OverlayOpacityHelper
+import com.neilturner.aerialviews.ui.overlays.SvgImageView
 import com.neilturner.aerialviews.ui.overlays.state.NowPlayingOverlayState
 import com.neilturner.aerialviews.ui.overlays.utils.NowPlayingFormatter
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +54,7 @@ class NowPlayingOverlay
         private val prefs = GeneralPrefs
 
         private val albumArtView: ImageView
+        private val placeholderView: SvgImageView
         private val textView: AppCompatTextView
 
         private var scopeJob = SupervisorJob()
@@ -68,12 +71,21 @@ class NowPlayingOverlay
                     scaleType = ImageView.ScaleType.CENTER_CROP
                 }
 
+            placeholderView =
+                SvgImageView(context).apply {
+                    isGone = true
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setSvgResource(R.drawable.ic_now_playing_music)
+                    setTintColour(ColourHelper.overlayColour(GeneralPrefs.overlayColour))
+                }
+
             textView =
                 AppCompatTextView(context).apply {
                     TextViewCompat.setTextAppearance(this, R.style.OverlayText)
                 }
 
             addView(albumArtView)
+            addView(placeholderView)
             addView(textView)
         }
 
@@ -112,7 +124,16 @@ class NowPlayingOverlay
         fun render(state: NowPlayingOverlayState) {
             val newTrackInfo = state.event
             if (trackInfo != newTrackInfo) {
+                val onlyArtChanged =
+                    !isUpdating &&
+                        newTrackInfo.isPlaying &&
+                        newTrackInfo.copy(albumArt = null) == trackInfo.copy(albumArt = null)
                 trackInfo = newTrackInfo
+                // Art that arrived on a later poll is swapped in place, without fading the line
+                if (onlyArtChanged) {
+                    updateAlbumArt(trackInfo.albumArt, trackInfo.showArtPlaceholder)
+                    return
+                }
                 if (!isUpdating) {
                     mainScope.launch { updateNowPlaying() }
                 } else {
@@ -203,23 +224,35 @@ class NowPlayingOverlay
                 Timber.i("$type: Set text to NULL")
                 textView.text = null
             }
-            updateAlbumArt(trackInfo.albumArt)
+            updateAlbumArt(trackInfo.albumArt, trackInfo.showArtPlaceholder)
             return hasText
         }
 
-        private fun updateAlbumArt(albumArt: Bitmap?) {
-            if (albumArt == null) {
+        private fun updateAlbumArt(
+            albumArt: Bitmap?,
+            showPlaceholder: Boolean,
+        ) {
+            if (albumArt == null && !showPlaceholder) {
                 albumArtView.isGone = true
                 albumArtView.setImageDrawable(null)
+                placeholderView.isGone = true
                 textView.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
                 return
             }
 
             // Album art is square, sized relative to the text so it scales with the font size
             val artSize = (textView.lineHeight * 2.5f).toInt()
-            albumArtView.layoutParams = LayoutParams(artSize, artSize)
-            albumArtView.setImageBitmap(albumArt)
-            albumArtView.isVisible = true
+            if (albumArt != null) {
+                albumArtView.layoutParams = LayoutParams(artSize, artSize)
+                albumArtView.setImageBitmap(albumArt)
+                albumArtView.isVisible = true
+                placeholderView.isGone = true
+            } else {
+                albumArtView.isGone = true
+                albumArtView.setImageDrawable(null)
+                placeholderView.layoutParams = LayoutParams(artSize, artSize)
+                placeholderView.isVisible = true
+            }
 
             textView.layoutParams =
                 LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {

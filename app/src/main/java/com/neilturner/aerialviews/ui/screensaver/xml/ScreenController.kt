@@ -365,16 +365,18 @@ class ScreenController(
         mainScope.launch {
             // Launch if we have permission
             // Used for a) Skip music tracks b) music info widget
-            if (PermissionHelper.hasNotificationListenerPermission(context)) {
-                nowPlayingService = NowPlayingService(context)
-            }
-
             if (SonosPrefs.enabled && SonosPrefs.ipAddress.isNotEmpty()) {
                 if (PermissionHelper.hasLocalNetworkPermission(context)) {
                     sonosService = SonosService(SonosPrefs.ipAddress, SonosPrefs.pollInterval).also { it.start() }
                 } else {
                     Timber.w("SonosService not started: ACCESS_LOCAL_NETWORK permission not granted")
                 }
+            }
+
+            if (PermissionHelper.hasNotificationListenerPermission(context)) {
+                // With Sonos running, media sessions are still used to skip tracks, but only
+                // Sonos drives the now playing overlay
+                nowPlayingService = NowPlayingService(context, postMusicEvents = sonosService == null)
             }
 
             // Asked of the slot preferences, not of instantiated Views: with the Compose overlay

@@ -122,6 +122,30 @@ internal class SonosClientTest {
         }
 
         @Test
+        @DisplayName("decodes entities in a DIDL that is escaped inside the SOAP envelope, as Sonos sends it")
+        fun `decodes double escaped entities`() {
+            val didl =
+                didl(
+                    title = escapeXml("You Don't Know Me (feat. \"Duane\" Harden)"),
+                    artist = escapeXml("Simon & Garfunkel"),
+                )
+            val envelope = positionInfoEnvelope(escapeXml(didl))
+
+            val track = SonosClient.parseTrack(envelope, ip)
+
+            assertEquals("You Don't Know Me (feat. \"Duane\" Harden)", track?.title)
+            assertEquals("Simon & Garfunkel", track?.artist)
+        }
+
+        @Test
+        @DisplayName("decodes numeric entities and leaves unknown ones untouched")
+        fun `decodes numeric entities`() {
+            assertEquals("Café ' é", SonosClient.unescapeXml("Caf&#233; &#39; &#xE9;"))
+            assertEquals("&nbsp;", SonosClient.unescapeXml("&nbsp;"))
+            assertEquals("&lt;", SonosClient.unescapeXml("&amp;lt;"))
+        }
+
+        @Test
         @DisplayName("returns null when both title and artist are empty")
         fun `returns null when title and artist are blank`() {
             val didl = didl(title = "", artist = "")
@@ -158,6 +182,64 @@ internal class SonosClientTest {
         }
     }
 
+    @Nested
+    @DisplayName("Group handling")
+    inner class Groups {
+        @Test
+        @DisplayName("detects a group member from its x-rincon track URI")
+        fun `group member points at coordinator`() {
+            val envelope = positionInfoEnvelope(trackMetaData = "", trackUri = "x-rincon:RINCON_38420BF935FA01400")
+
+            assertEquals("RINCON_38420BF935FA01400", SonosClient.parseGroupCoordinatorUuid(envelope))
+            assertNull(SonosClient.parseTrack(envelope, ip))
+        }
+
+        @Test
+        @DisplayName("does not treat a queue, stream or line-in URI as a group member")
+        fun `coordinator or standalone player`() {
+            listOf(
+                "x-rincon-queue:RINCON_38420BF935FA01400#0",
+                "x-rincon-stream:RINCON_38420BF935FA01400",
+                "x-sonosprog-http:tr-flac%3a4290114.flac?sid=2&amp;flags=8232&amp;sn=2",
+            ).forEach { uri ->
+                assertNull(SonosClient.parseGroupCoordinatorUuid(positionInfoEnvelope("", trackUri = uri)), uri)
+            }
+        }
+
+        @Test
+        @DisplayName("finds the coordinator IP in the zone group state")
+        fun `resolves coordinator ip`() {
+            val state =
+                """
+                <ZoneGroupState><ZoneGroups>
+                <ZoneGroup Coordinator="RINCON_74CA605E70A001400" ID="RINCON_74CA605E70A001400:4038051162">
+                <ZoneGroupMember UUID="RINCON_74CA605E70A001400" Location="http://192.168.0.42:1400/xml/device_description.xml" ZoneName="Salle de bain"/>
+                </ZoneGroup>
+                <ZoneGroup Coordinator="RINCON_38420BF935FA01400" ID="RINCON_38420BF935FA01400:1">
+                <ZoneGroupMember UUID="RINCON_38420BF935FA01400" Location="http://192.168.0.19:1400/xml/device_description.xml" ZoneName="Salon"/>
+                <ZoneGroupMember UUID="RINCON_F0F6C1A7BCD201400" Location="http://192.168.0.60:1400/xml/device_description.xml" ZoneName="Cuisine"/>
+                </ZoneGroup>
+                </ZoneGroups></ZoneGroupState>
+                """.trimIndent()
+            val envelope = zoneGroupStateEnvelope(escapeXml(state))
+
+            assertEquals("192.168.0.19", SonosClient.parseMemberIp(envelope, "RINCON_38420BF935FA01400"))
+            assertEquals("192.168.0.60", SonosClient.parseMemberIp(envelope, "RINCON_F0F6C1A7BCD201400"))
+            assertNull(SonosClient.parseMemberIp(envelope, "RINCON_UNKNOWN"))
+        }
+    }
+
+    private fun zoneGroupStateEnvelope(zoneGroupState: String): String =
+        """
+        <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
+          <s:Body>
+            <u:GetZoneGroupStateResponse xmlns:u="urn:schemas-upnp-org:service:ZoneGroupTopology:1">
+              <ZoneGroupState>$zoneGroupState</ZoneGroupState>
+            </u:GetZoneGroupStateResponse>
+          </s:Body>
+        </s:Envelope>
+        """.trimIndent()
+
     private fun transportInfoEnvelope(state: String): String =
         """
         <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
@@ -171,7 +253,10 @@ internal class SonosClientTest {
         </s:Envelope>
         """.trimIndent()
 
-    private fun positionInfoEnvelope(trackMetaData: String): String =
+    private fun positionInfoEnvelope(
+        trackMetaData: String,
+        trackUri: String = "x-rincon-playlist:T",
+    ): String =
         """
         <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">
           <s:Body>
@@ -181,7 +266,7 @@ internal class SonosClientTest {
               <CurrentTrack>1</CurrentTrack>
               <CurrentTrackDuration>0:03:45</CurrentTrackDuration>
               <TrackMetaData>$trackMetaData</TrackMetaData>
-              <TrackURI>x-rincon-playlist:T</TrackURI>
+              <TrackURI>$trackUri</TrackURI>
               <RelTime>0:00:10</RelTime>
             </u:GetPositionInfoResponse>
           </s:Body>
@@ -212,4 +297,5 @@ internal class SonosClientTest {
             .replace("<", "&lt;")
             .replace(">", "&gt;")
             .replace("\"", "&quot;")
+            .replace("'", "&apos;")
 }
