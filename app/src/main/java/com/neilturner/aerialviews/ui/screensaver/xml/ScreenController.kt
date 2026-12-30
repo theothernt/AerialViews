@@ -734,6 +734,9 @@ class ScreenController(
 
         if (currentMedia?.type == AerialMediaType.VIDEO) {
             videoPlayer.fadeOutAudio(mediaFadeOut)
+            // Fade the surface layer too: the loading view above the SurfaceView hole is not
+            // reliably blended over the whole screen (see VideoPlayerView.fadeOutSurface).
+            videoPlayer.fadeOutSurface(mediaFadeOut)
         }
 
         // Fade in LoadView (ie. black screen)

@@ -1,6 +1,7 @@
 package com.neilturner.aerialviews.ui.core
 
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.SurfaceView
@@ -119,6 +120,12 @@ class VideoPlayerView
                 ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
             )
             textureView.visibility = View.GONE
+            // Match the lifecycle Media3's PlayerView applies to its own SurfaceView (API 34+):
+            // without it the surface is resized/recreated in ways that intermittently break the
+            // hole punch during the loading-view fade-out (gradient strip blackens first).
+            if (Build.VERSION.SDK_INT >= 34) {
+                surfaceView.setSurfaceLifecycle(SurfaceView.SURFACE_LIFECYCLE_FOLLOWS_ATTACHMENT)
+            }
             exoPlayer.setVideoSurfaceView(surfaceView)
         }
 
@@ -157,6 +164,7 @@ class VideoPlayerView
             currentMedia = media
             separateAudioFailed = false
             cancelVolumeFade()
+            resetSurfaceAlpha()
             resetRotation()
             applySurfaceForRotation(null)
 
@@ -236,6 +244,39 @@ class VideoPlayerView
         fun fadeOutAudio(duration: Long) {
             if (isMuted || forcedMuted) return
             volumeHelper.fadeOut(durationMs = duration)
+        }
+
+        /**
+         * Fades the video surface itself to transparent over [durationMs], for the item fade-out.
+         *
+         * The fade-out also raises the loading view, but that view sits in the window layer above
+         * the hole punched for this SurfaceView. On some hardware compositors the window layer's
+         * alpha is then presented only over part of the screen - the gradient strip darkens to
+         * black while the video stays bright, and the rest cuts to black at the end of the fade.
+         * Fading the surface layer itself makes the picture dim through its own layer, in step with
+         * the loading view, whichever path the compositor takes. Reset by [setVideo], while the
+         * loading view is still opaque over the incoming item.
+         */
+        fun fadeOutSurface(duration: Long) {
+            val surface = activeSurfaceView()
+            Timber.i("fadeOutSurface: %s alpha=%s duration=%s", surface.javaClass.simpleName, surface.alpha, duration)
+            surface.animate().cancel()
+            surface
+                .animate()
+                .alpha(0f)
+                .setStartDelay(0)
+                .setDuration(duration)
+                .withEndAction { Timber.i("fadeOutSurface end: alpha=%s", surface.alpha) }
+                .start()
+        }
+
+        private fun activeSurfaceView(): View = if (usingTextureSurface) textureView else surfaceView
+
+        private fun resetSurfaceAlpha() {
+            surfaceView.animate().cancel()
+            textureView.animate().cancel()
+            surfaceView.alpha = 1f
+            textureView.alpha = 1f
         }
 
         private fun applyMuteState() {
