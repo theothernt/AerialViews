@@ -29,7 +29,7 @@ android {
         applicationId = "com.neilturner.aerialviews"
         minSdk = 24 // Android v7
         targetSdk = 37
-        versionCode = 163
+        versionCode = 164
         versionName = "1.9.2"
         betaVersion = "-beta4"
 
