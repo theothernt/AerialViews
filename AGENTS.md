@@ -44,7 +44,7 @@ Install it and drive it with the runtime test-config harness described in [`docs
 
 ## Testing
 - JVM unit tests live in `app/src/test`. Framework: JUnit 5 (Jupiter) via `de.mannodermaus.android-junit5`, MockK for mocks, `kotlinx-coroutines-test` for coroutines.
-- Task naming follows `<Flavor><BuildType>` (same pattern as CI's `testGithubReleaseUnitTest`): `testBetaDebugUnitTest`, `testBetaReleaseUnitTest`.
+- Task naming follows `<Flavor><BuildType>` (same pattern as CI's `testGithubDebugUnitTest`): `testBetaDebugUnitTest`. With AGP 9, unit-test tasks are only generated for the tested build type (debug by default; see `android.onlyEnableUnitTestForTheTestedBuildType` in `gradle.properties`), so there is no `testBetaReleaseUnitTest`.
 - CI (`.github/workflows/ci.yml`) only runs on `workflow_dispatch`, so tests do **not** run automatically on PRs — run them locally before pushing.
 - No instrumentation tests currently (`app/src/androidTest` is empty).
 - Test logging is verbose (full stack traces, started/skipped/passed/failed, stdout shown) — keep it.
