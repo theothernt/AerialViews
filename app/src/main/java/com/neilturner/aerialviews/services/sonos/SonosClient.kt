@@ -23,6 +23,10 @@ object SonosClient {
     const val STATE_STOPPED = "STOPPED"
 
     private const val AV_TRANSPORT = "urn:schemas-upnp-org:service:AVTransport:1"
+    private const val ZONE_GROUP_TOPOLOGY = "urn:schemas-upnp-org:service:ZoneGroupTopology:1"
+    private const val AV_TRANSPORT_PATH = "/MediaRenderer/AVTransport/Control"
+    private const val ZONE_GROUP_TOPOLOGY_PATH = "/ZoneGroupTopology/Control"
+    private const val GROUP_MEMBER_URI_PREFIX = "x-rincon:"
     private const val MAX_ALBUM_ART_SIZE = 512
 
     data class DeviceInfo(
@@ -73,12 +77,63 @@ object SonosClient {
         )
     }
 
-    fun transportState(ip: String): String = parseTransportState(soapAction(ip, "GetTransportInfo"))
+    fun transportState(ip: String): String = parseTransportState(avTransportAction(ip, "GetTransportInfo"))
 
     fun isPlaying(ip: String): Boolean = transportState(ip) == STATE_PLAYING
 
     // Returns null when there is no track metadata available
-    fun currentTrack(ip: String): Track? = parseTrack(soapAction(ip, "GetPositionInfo"), ip)
+    fun currentTrack(ip: String): Track? {
+        val xml = avTransportAction(ip, "GetPositionInfo")
+        // A speaker grouped with others only points at the group coordinator and has no track
+        // metadata of its own, so the track (and its album art) is read from the coordinator
+        val coordinatorUuid = parseGroupCoordinatorUuid(xml) ?: return parseTrack(xml, ip)
+        val coordinatorIp = parseMemberIp(zoneGroupState(ip), coordinatorUuid)
+        if (coordinatorIp == null || coordinatorIp == ip) {
+            Timber.w("SonosClient: $ip is grouped with $coordinatorUuid but its address is unknown")
+            return null
+        }
+        Timber.i("SonosClient: $ip is a group member, reading track from coordinator $coordinatorIp")
+        return parseTrack(avTransportAction(coordinatorIp, "GetPositionInfo"), coordinatorIp)
+    }
+
+    /**
+     * Returns the coordinator's UUID when the `GetPositionInfo` response comes from a speaker that
+     * is a member (not the coordinator) of a group: its track URI is then `x-rincon:RINCON_...`.
+     */
+    internal fun parseGroupCoordinatorUuid(xml: String): String? =
+        extractTag(xml, "TrackURI")
+            ?.takeIf { it.startsWith(GROUP_MEMBER_URI_PREFIX) }
+            ?.removePrefix(GROUP_MEMBER_URI_PREFIX)
+            ?.takeIf { it.isNotBlank() }
+
+    /**
+     * Finds the IP address of the player with [uuid] in a `GetZoneGroupState` response, from the
+     * `Location` attribute of its `ZoneGroupMember` (the state document is XML-escaped in the SOAP
+     * envelope).
+     */
+    internal fun parseMemberIp(
+        xml: String,
+        uuid: String,
+    ): String? {
+        val state = extractTag(xml, "ZoneGroupState")?.let(::unescapeXml) ?: return null
+        return zoneGroupMember
+            .findAll(state)
+            .map { it.value }
+            .firstOrNull { attribute(it, "UUID") == uuid }
+            ?.let { attribute(it, "Location") }
+            ?.let { memberHost.find(it)?.groupValues?.get(1) }
+    }
+
+    private val zoneGroupMember = Regex("<ZoneGroupMember\\b[^>]*>")
+    private val memberHost = Regex("^https?://([^:/]+)")
+
+    private fun attribute(
+        element: String,
+        name: String,
+    ): String? = Regex("\\b$name=\"([^\"]*)\"").find(element)?.groupValues?.get(1)
+
+    private fun zoneGroupState(ip: String): String =
+        soapAction(ip, ZONE_GROUP_TOPOLOGY_PATH, ZONE_GROUP_TOPOLOGY, "GetZoneGroupState", arguments = "")
 
     /**
      * Pure parser for the SOAP `GetTransportInfo` response. Extracted from [transportState] so the
@@ -166,18 +221,26 @@ object SonosClient {
             "Connection failed: ${e.message}"
         }
 
-    private fun soapAction(
+    private fun avTransportAction(
         ip: String,
         action: String,
+    ): String = soapAction(ip, AV_TRANSPORT_PATH, AV_TRANSPORT, action, arguments = "<InstanceID>0</InstanceID>")
+
+    private fun soapAction(
+        ip: String,
+        path: String,
+        service: String,
+        action: String,
+        arguments: String,
     ): String {
         val envelope =
-            """<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:$action xmlns:u="$AV_TRANSPORT"><InstanceID>0</InstanceID></u:$action></s:Body></s:Envelope>"""
+            """<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:$action xmlns:u="$service">$arguments</u:$action></s:Body></s:Envelope>"""
         val request =
             Request
                 .Builder()
-                .url("http://$ip:$PORT/MediaRenderer/AVTransport/Control")
+                .url("http://$ip:$PORT$path")
                 .post(envelope.toRequestBody(xmlMediaType))
-                .addHeader("SOAPACTION", "\"$AV_TRANSPORT#$action\"")
+                .addHeader("SOAPACTION", "\"$service#$action\"")
                 .build()
         return execute(request)
     }
