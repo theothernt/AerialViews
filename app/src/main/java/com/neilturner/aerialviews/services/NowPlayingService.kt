@@ -277,6 +277,9 @@ data class MusicEvent(
     val artist: String = "",
     val song: String = "",
     val albumArt: Bitmap? = null,
+    // True when the source normally provides album art (e.g. Sonos), so the overlay shows a
+    // placeholder icon instead of nothing when the art could not be loaded
+    val showArtPlaceholder: Boolean = false,
 ) {
     val isPlaying: Boolean
         get() = artist.isNotBlank() || song.isNotBlank()

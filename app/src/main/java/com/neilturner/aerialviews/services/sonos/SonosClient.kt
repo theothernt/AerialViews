@@ -97,8 +97,10 @@ object SonosClient {
     ): Track? {
         // Track metadata is a DIDL-Lite document, XML-escaped inside the SOAP response
         val didl = extractTag(xml, "TrackMetaData")?.let(::unescapeXml) ?: return null
-        val title = extractTag(didl, "dc:title").orEmpty()
-        val artist = (extractTag(didl, "upnp:artist") ?: extractTag(didl, "dc:creator")).orEmpty()
+        // Text nodes inside the DIDL are themselves XML-escaped, so they need a second pass:
+        // "Don't" arrives as "Don&amp;apos;t" in the SOAP response
+        val title = extractTag(didl, "dc:title")?.let(::unescapeXml).orEmpty()
+        val artist = (extractTag(didl, "upnp:artist") ?: extractTag(didl, "dc:creator"))?.let(::unescapeXml).orEmpty()
         if (title.isBlank() && artist.isBlank()) return null
 
         val rawArtUri = extractTag(didl, "upnp:albumArtURI")?.let(::unescapeXml).orEmpty()
@@ -197,11 +199,31 @@ object SonosClient {
         return xml.substring(contentStart, end).trim().takeIf { it.isNotEmpty() }
     }
 
-    private fun unescapeXml(text: String): String =
-        text
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&apos;", "'")
-            .replace("&amp;", "&")
+    private val xmlEntity = Regex("&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);")
+
+    // Decodes one level of XML escaping in a single pass (named and numeric entities), so that
+    // "&amp;lt;" becomes "&lt;" rather than "<". Unknown entities are left as-is.
+    internal fun unescapeXml(text: String): String {
+        if (!text.contains('&')) return text
+        return xmlEntity.replace(text) { match ->
+            val entity = match.groupValues[1]
+            when {
+                entity.startsWith("#x", ignoreCase = true) -> entity.substring(2).toIntOrNull(16)?.let(::codePointToString)
+                entity.startsWith("#") -> entity.substring(1).toIntOrNull()?.let(::codePointToString)
+                else -> namedEntities[entity]
+            } ?: match.value
+        }
+    }
+
+    private val namedEntities =
+        mapOf(
+            "lt" to "<",
+            "gt" to ">",
+            "quot" to "\"",
+            "apos" to "'",
+            "amp" to "&",
+        )
+
+    private fun codePointToString(codePoint: Int): String? =
+        if (Character.isValidCodePoint(codePoint)) String(Character.toChars(codePoint)) else null
 }

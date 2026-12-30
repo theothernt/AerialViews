@@ -122,6 +122,30 @@ internal class SonosClientTest {
         }
 
         @Test
+        @DisplayName("decodes entities in a DIDL that is escaped inside the SOAP envelope, as Sonos sends it")
+        fun `decodes double escaped entities`() {
+            val didl =
+                didl(
+                    title = escapeXml("You Don't Know Me (feat. \"Duane\" Harden)"),
+                    artist = escapeXml("Simon & Garfunkel"),
+                )
+            val envelope = positionInfoEnvelope(escapeXml(didl))
+
+            val track = SonosClient.parseTrack(envelope, ip)
+
+            assertEquals("You Don't Know Me (feat. \"Duane\" Harden)", track?.title)
+            assertEquals("Simon & Garfunkel", track?.artist)
+        }
+
+        @Test
+        @DisplayName("decodes numeric entities and leaves unknown ones untouched")
+        fun `decodes numeric entities`() {
+            assertEquals("Café ' é", SonosClient.unescapeXml("Caf&#233; &#39; &#xE9;"))
+            assertEquals("&nbsp;", SonosClient.unescapeXml("&nbsp;"))
+            assertEquals("&lt;", SonosClient.unescapeXml("&amp;lt;"))
+        }
+
+        @Test
         @DisplayName("returns null when both title and artist are empty")
         fun `returns null when title and artist are blank`() {
             val didl = didl(title = "", artist = "")
@@ -212,4 +236,5 @@ internal class SonosClientTest {
             .replace("<", "&lt;")
             .replace(">", "&gt;")
             .replace("\"", "&quot;")
+            .replace("'", "&apos;")
 }
