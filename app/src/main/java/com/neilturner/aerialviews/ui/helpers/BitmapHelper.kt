@@ -173,8 +173,18 @@ object BitmapHelper {
         val lower = trimmed.lowercase(Locale.ROOT)
         if (VENDOR_METADATA_MARKERS.any { lower.contains(it) }) return null
         if (structuredFragmentCount(trimmed) >= MAX_STRUCTURED_FRAGMENT_COUNT) return null
+        if (isCameraDefaultDescription(trimmed)) return null
 
         return trimmed
+    }
+
+    /**
+     * True for the text some cameras write into every photo instead of leaving the description empty,
+     * such as "OLYMPUS DIGITAL CAMERA" or the file path "DCIM\100GOPRO\GOPR0001.JPG".
+     */
+    internal fun isCameraDefaultDescription(description: String): Boolean {
+        val lower = description.trim { it.isWhitespace() || it == '\u0000' }.lowercase(Locale.ROOT)
+        return lower in CAMERA_DEFAULT_DESCRIPTIONS || CAMERA_FILE_PATH_PREFIXES.any { lower.startsWith(it) }
     }
 
     private fun decodeExifText(
@@ -251,5 +261,43 @@ object BitmapHelper {
             "aec_lux",
             "albedo",
             "filterIntensity".lowercase(Locale.ROOT),
+        )
+
+    // GoPro, DJI and Garmin cameras store the path the photo had on the memory card
+    private val CAMERA_FILE_PATH_PREFIXES = listOf("dcim\\", "dcim/")
+
+    // Compared as a whole, so a caption that only mentions a camera is kept
+    private val CAMERA_DEFAULT_DESCRIPTIONS =
+        setOf(
+            "default",
+            "dcf 1.0",
+            "digital camera",
+            "epson dsc picture",
+            "exif_jpeg_picture",
+            "kodak action cam",
+            "kodak digital still camera",
+            "medion digital camera",
+            "minolta digital camera",
+            "minolta dsc",
+            "olympus digital camera",
+            "samsung",
+            "samsung camera pictures",
+            "samsung csc",
+            "samsung digital camera",
+            "sanyo digital camera",
+            "sony dsc",
+            "traveler digital camera",
+            // Scene codes of Huawei and Honor phones
+            "btf",
+            "btfhdr",
+            "btfmdn",
+            "cof",
+            "edf",
+            "hdrpl",
+            "mde",
+            "oznor",
+            "oznorwo",
+            "rhdr",
+            "sdr_hdrb",
         )
 }

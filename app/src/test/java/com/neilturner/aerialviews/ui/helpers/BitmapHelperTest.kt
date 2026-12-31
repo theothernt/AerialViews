@@ -42,4 +42,29 @@ internal class BitmapHelperTest {
 
         assertNull(description)
     }
+
+    @Test
+    fun `sanitize exif description rejects default text of cameras`() {
+        listOf(
+            "OLYMPUS DIGITAL CAMERA         ",
+            "KODAK Digital Still Camera",
+            "SONY DSC",
+            "SAMSUNG CAMERA PICTURES",
+            "oznor",
+            "DCIM\\135GOPRO\\G0072103.JPG",
+            "DCIM\\101MEDIA\\DJI_0284.JPG",
+            "DCIM\\508GOPRO",
+        ).forEach { assertNull(BitmapHelper.sanitizeExifDescription(it), it) }
+    }
+
+    @Test
+    fun `sanitize exif description keeps captions that mention a camera`() {
+        listOf(
+            "My first digital camera",
+            "Olympus digital camera on the table",
+            "Samsung tower at night",
+            "Default Harbour",
+            "Photos from the DCIM folder",
+        ).forEach { assertEquals(it, BitmapHelper.sanitizeExifDescription(it)) }
+    }
 }
