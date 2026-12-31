@@ -8,6 +8,7 @@ import com.neilturner.aerialviews.models.enums.DateType
 import com.neilturner.aerialviews.models.enums.LocationType
 import com.neilturner.aerialviews.models.enums.MetadataType
 import com.neilturner.aerialviews.models.videos.AerialMedia
+import com.neilturner.aerialviews.ui.helpers.BitmapHelper
 import com.neilturner.aerialviews.ui.helpers.DateHelper
 import com.neilturner.aerialviews.ui.helpers.GeocoderHelper
 import com.neilturner.aerialviews.utils.filenameWithoutExtension
@@ -202,7 +203,8 @@ internal class MetadataResolver(
             "DESCRIPTION" -> {
                 media.metadata.exif.description
                     ?.trim()
-                    ?.takeIf { it.isNotBlank() }
+                    // Checked here too, as Immich passes the text of the camera on
+                    ?.takeIf { it.isNotBlank() && !BitmapHelper.isCameraDefaultDescription(it) }
                     ?.let {
                         ResolvedMetadata(
                             text = it,

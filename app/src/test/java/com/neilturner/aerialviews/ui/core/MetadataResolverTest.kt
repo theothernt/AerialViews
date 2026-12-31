@@ -317,6 +317,25 @@ internal class MetadataResolverTest {
         }
 
     @Test
+    fun `default text of a camera gives way to the location`() =
+        runTest {
+            val media =
+                createMedia(
+                    type = AerialMediaType.IMAGE,
+                    source = AerialMediaSource.IMMICH,
+                    city = "Rome",
+                    description = "OLYMPUS DIGITAL CAMERA",
+                )
+            val prefs =
+                defaultPrefs.copy(
+                    photoSelection = "DESCRIPTION,LOCATION",
+                    photoLocationType = LocationType.CITY,
+                )
+            assertEquals("Rome", resolver.resolve(context, media, prefs).text)
+            assertEquals("Rome", resolver.resolve(context, media, prefs.copy(combinePhotoFields = true)).text)
+        }
+
+    @Test
     fun `resolve album name falls through when blank`(): Unit =
         runTest {
             val media =
