@@ -21,7 +21,7 @@ Inspired by Apple TV's beautiful video screensaver!
 * Show videos & photos from USB
   storage, [Immich server](https://immich.app/), [Nextcloud Memories server](https://memories.gallery/),
   Samba, WebDAV or custom feeds
-* Place overlays in the corners of the screen such as metadata from videos and photos like location or date taken, clock, music playing, date, countdown timer
+* Place overlays in the corners of the screen such as metadata from videos and photos like location or date taken, clock, music playing (including Sonos speakers on your local network), date, countdown timer
 * Message overlay API - Send custom messages to display on your TV from any device on your network (eg. Home Assistant)
 * Alternate the position of overlays to avoid burn-in on QD/OLED TVs
 * Many playlist options to limit media length or loop certain videos
@@ -510,6 +510,32 @@ Then you must assign an "Exit to settings" action to a d-pad, button press or sw
 
 </details>
 
+<details>
+<summary>Sonos: the test says "Nothing playing" or the overlay stays empty</summary>
+&nbsp;
+
+* Make sure your device and the speaker are on the same network (no guest network or Wi-Fi/AP isolation)
+* Allow Local Network access: `Settings > Apps > Aerial Views > Permissions`
+* Check that the **Music** overlay is placed in one of the corners
+
+</details>
+
+<details>
+<summary>Sonos: does it work with grouped speakers?</summary>
+&nbsp;
+
+Yes. You can pick any speaker in the group, the track and album art are read from the group coordinator.
+
+</details>
+
+<details>
+<summary>Sonos: do I need to enable notification access?</summary>
+&nbsp;
+
+No. Notification access is only used for music played by other apps on your device. Sonos uses the local network instead.
+
+</details>
+
 ## Message API
 
 Aerial Views includes a built-in HTTP API that allows you to display custom messages on your TV from any device on your network. This is useful for showing notifications, status updates, or integrating with home automation systems.
@@ -784,6 +810,14 @@ You can generate an app password via your Nextcloud web interface under **User M
 Settings > Security (tab) > Devices & Sessions (section)**. Just enter any app name (e.g. "Aerial
 Views") and press "Create new app password" button.
   
+## Sonos Now Playing Setup
+
+Aerial Views can show the track playing on a Sonos speaker, with album art, in the Now Playing overlay. It talks directly to the speaker on your local network (port 1400), so no Sonos account is needed.
+
+`Settings > Overlays > Music > Sonos (local network)`
+
+Enable Sonos, then use **Discover speakers** (or enter the speaker's IP address) and **Test connection** to check it works.
+
 ## Weather data
 
 Thanks to [OpenWeather](https://openweathermap.org/) for providing weather data to this and other open-source projects.
